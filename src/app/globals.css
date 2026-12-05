@@ -61,6 +61,7 @@
     --color-dialog-bg: var(--color-gray-800);
     --color-dialog-title: var(--color-gray-100);
     --color-dialog-text: var(--color-gray-400);
+    --color-session-banner-bg: var(--color-gray-900);
 
     --color-markdown-heading: var(--color-gray-200);
     --color-markdown-strong: var(--color-gray-300);
