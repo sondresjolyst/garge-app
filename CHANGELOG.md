@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.28.3](https://github.com/sondresjolyst/garge-app/compare/v1.28.2...v1.28.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **session:** show the session expiry banner at the top ([#698](https://github.com/sondresjolyst/garge-app/issues/698)) ([5dd37f8](https://github.com/sondresjolyst/garge-app/commit/5dd37f832bdcd87366d957c4353b6ecac4a6a062))
+
+
+### Dependencies
+
+* **docker:** update node from e6bedef to abe7e5a ([f72922b](https://github.com/sondresjolyst/garge-app/commit/f72922bd47a6095594ffd59118d374e8389e861f))
+
 ## [1.28.2](https://github.com/sondresjolyst/garge-app/compare/v1.28.1...v1.28.2) (2026-11-22)
 
 
