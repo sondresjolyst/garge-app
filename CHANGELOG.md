@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.28.4](https://github.com/sondresjolyst/garge-app/compare/v1.28.3...v1.28.4) (2026-12-13)
+
+
+### Dependencies
+
+* **docker:** update node from 26.14.0-slim to 26.15.0-slim ([e5e1505](https://github.com/sondresjolyst/garge-app/commit/e5e1505df84bc4039a3b866aefe0b7dcf50d7579))
+* **npm:** update @sjolystinnovation/app-kit from 1.9.1 to 1.11.0 ([6acf055](https://github.com/sondresjolyst/garge-app/commit/6acf0556c3062a9ce3ce3320424fedca8776c29a))
+* **npm:** update axios from 1.21.1 to 1.22.0 ([ed770ad](https://github.com/sondresjolyst/garge-app/commit/ed770ad85cf720618390c69e4c576359e51d1a2a))
+* **npm:** update next from 16.4.6 to 16.5.0 ([ed770ad](https://github.com/sondresjolyst/garge-app/commit/ed770ad85cf720618390c69e4c576359e51d1a2a))
+
 ## [1.28.3](https://github.com/sondresjolyst/garge-app/compare/v1.28.2...v1.28.3) (2026-12-06)
 
 
