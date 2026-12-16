@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.5](https://github.com/sondresjolyst/garge-app/compare/v1.28.4...v1.28.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* keep the session through a phone waking or starting offline, and turn off zoom in the installed app ([#709](https://github.com/sondresjolyst/garge-app/issues/709)) ([311f578](https://github.com/sondresjolyst/garge-app/commit/311f57860e3521da4d0c431e906ecccca5997719))
+
 ## [1.28.4](https://github.com/sondresjolyst/garge-app/compare/v1.28.3...v1.28.4) (2026-12-13)
 
 
