@@ -135,6 +135,7 @@ describe('useDeviceStream', () => {
         afterEach(() => {
             mockConnection.start.mockReset();
             mockConnection.start.mockResolvedValue(undefined);
+            vi.restoreAllMocks();
         });
 
         it('hands out a hub ticket, not the session token, while the session is healthy', async () => {
@@ -164,14 +165,48 @@ describe('useDeviceStream', () => {
             expect(getSessionPromptOpen()).toBe(true);
         });
 
-        it('opens the prompt when there is no session at all', async () => {
+        it('opens the prompt when the server says there is no session', async () => {
             render(<Probe onSwitch={() => { }} />);
             const factory = await tokenFactory();
             session.mockResolvedValue(null as never);
+            vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }));
 
             await expect(factory()).rejects.toThrow();
             expect(getTicket).not.toHaveBeenCalled();
             expect(getSessionPromptOpen()).toBe(true);
+        });
+
+        it('keeps the prompt closed when the session cannot be read, such as right after a phone wakes', async () => {
+            render(<Probe onSwitch={() => { }} />);
+            const factory = await tokenFactory();
+            session.mockResolvedValue(null as never);
+            vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+            await expect(factory()).rejects.toThrow();
+            expect(getTicket).not.toHaveBeenCalled();
+            expect(getSessionPromptOpen()).toBe(false);
+        });
+
+        it('keeps the prompt closed when the server still has the session', async () => {
+            render(<Probe onSwitch={() => { }} />);
+            const factory = await tokenFactory();
+            session.mockResolvedValue(null as never);
+            vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ user: { id: 'u1' } }), { status: 200 }));
+
+            await expect(factory()).rejects.toThrow();
+            expect(getSessionPromptOpen()).toBe(false);
+        });
+
+        it('keeps the prompt closed after a 401 when the session cannot be read', async () => {
+            session.mockResolvedValue(null as never);
+            const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+            mockConnection.start.mockRejectedValue(new HttpError('Unauthorized', 401));
+
+            render(<Probe onSwitch={() => { }} />);
+
+            await waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+            await new Promise((r) => setTimeout(r, 20));
+            expect(getSessionPromptOpen()).toBe(false);
         });
 
         it('opens the prompt when the ticket request answers 401', async () => {

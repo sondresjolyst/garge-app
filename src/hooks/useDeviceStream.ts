@@ -6,6 +6,7 @@ import { getSession } from 'next-auth/react';
 import { isTerminalSessionError, openSessionPrompt } from '@sjolystinnovation/app-kit/session';
 import { isAxiosError } from 'axios';
 import DeviceHubService from '@/services/deviceHubService';
+import { sessionGone } from '@/lib/sessionGone';
 
 export interface SwitchEvent {
     id: number;
@@ -28,11 +29,14 @@ export interface DeviceCreatedEvent {
 
 /**
  * Opens the sign-in again prompt when the session has ended, the way the API client does after a 401.
- * A missing session counts as ended, because signing in again recovers that too.
+ * A missing session counts as ended only when the server confirms it. A failed read does not.
+ * Returns whether the session is usable.
  */
-async function promptIfSessionEnded(): Promise<void> {
+async function checkSession(): Promise<boolean> {
     const session = await getSession({ broadcast: false });
-    if (!session || isTerminalSessionError(session.error)) openSessionPrompt();
+    if (session && !isTerminalSessionError(session.error)) return true;
+    if (session || await sessionGone()) openSessionPrompt();
+    return false;
 }
 
 interface Handlers {
@@ -78,10 +82,8 @@ export function useDeviceStream(handlers: Handlers): void {
                     // start and reconnect asks for a fresh one, so a session that ended meanwhile brings
                     // up the prompt instead of failing quietly.
                     accessTokenFactory: async () => {
-                        const session = await getSession({ broadcast: false });
-                        if (!session || isTerminalSessionError(session.error)) {
-                            openSessionPrompt();
-                            throw new Error('The session has ended.');
+                        if (!await checkSession()) {
+                            throw new Error('The session is not usable.');
                         }
                         try {
                             return await DeviceHubService.getTicket();
@@ -121,7 +123,7 @@ export function useDeviceStream(handlers: Handlers): void {
                 // so it is suppressed rather than logged.
                 if (cancelled) return;
                 if (err instanceof HttpError && err.statusCode === 401) {
-                    await promptIfSessionEnded();
+                    await checkSession();
                 }
                 if (process.env.NODE_ENV === 'development') {
                     console.error('useDeviceStream connect failed:', err);
