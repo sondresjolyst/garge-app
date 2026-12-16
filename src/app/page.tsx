@@ -7,10 +7,13 @@ import LoadingDots from '@/components/LoadingDots';
 import SessionGuard from '@/components/SessionGuard';
 
 export default function HomePage() {
-    const { status, recovering } = useSessionGate();
+    const { status, checking, recovering } = useSessionGate();
+    // A failed session read also reports signed out, such as on a phone that wakes or an app that
+    // starts with no network. The server confirms it before the marketing page replaces anything.
+    if (status === 'unauthenticated' && !recovering) {
+        return checking ? <LoadingDots height="h-64" /> : <MarketingPage />;
+    }
     if (status === 'loading') return <LoadingDots height="h-64" />;
-    // A failed session read also reports signed out. The dashboard stays until the server confirms it.
-    if (status === 'unauthenticated' && !recovering) return <MarketingPage />;
     // A session that has ended still reads as authenticated, so the dashboard is gated like a protected page.
     return (
         <>

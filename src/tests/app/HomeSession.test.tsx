@@ -17,10 +17,10 @@ describe('home page', () => {
         navigation.pathname = '/'
     })
 
-    it('shows the marketing page to a signed-out visitor', () => {
+    it('shows the marketing page to a signed-out visitor', async () => {
         render(<HomePage />)
 
-        expect(screen.getByText('marketing')).toBeInTheDocument()
+        expect(await screen.findByText('marketing')).toBeInTheDocument()
         expect(navigation.router.replace).not.toHaveBeenCalled()
     })
 
@@ -30,6 +30,17 @@ describe('home page', () => {
 
         expect(screen.getByText('dashboard')).toBeInTheDocument()
         expect(navigation.router.replace).not.toHaveBeenCalled()
+    })
+
+    it('waits instead of showing the marketing page when the app starts with no network', async () => {
+        const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+        render(<HomePage />)
+
+        await waitFor(() => expect(fetch).toHaveBeenCalled())
+        await act(async () => {})
+        expect(screen.queryByText('marketing')).not.toBeInTheDocument()
+        expect(screen.queryByText('dashboard')).not.toBeInTheDocument()
+        vi.restoreAllMocks()
     })
 
     describe('when the session read fails as the phone wakes', () => {
