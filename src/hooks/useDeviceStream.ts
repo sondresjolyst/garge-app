@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { HttpError, HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
-import { getSession } from 'next-auth/react';
+import { getSession, useSession } from 'next-auth/react';
 import { isTerminalSessionError, openSessionPrompt, sessionGone } from '@sjolystinnovation/app-kit/session';
 import { isAxiosError } from 'axios';
 import DeviceHubService from '@/services/deviceHubService';
@@ -55,6 +55,16 @@ interface Handlers {
  */
 export function useDeviceStream(handlers: Handlers): void {
     const handlersRef = useRef<Handlers>(handlers);
+    // Starts a connection that is waiting to come back. Set while the connection waits.
+    const retryRef = useRef<(() => void) | null>(null);
+
+    // Signing in again in the prompt brings no visibility or network event, so a usable session
+    // starts a waiting connection too.
+    const { data: session, status } = useSession();
+    const usable = status === 'authenticated' && !isTerminalSessionError(session?.error);
+    useEffect(() => {
+        if (usable) retryRef.current?.();
+    }, [usable]);
 
     useEffect(() => {
         // Refresh the ref each effect run so closures see latest handlers
@@ -72,6 +82,7 @@ export function useDeviceStream(handlers: Handlers): void {
         let waiting = false;
         const stopWaiting = () => {
             waiting = false;
+            retryRef.current = null;
             window.removeEventListener('online', tryAgain);
             document.removeEventListener('visibilitychange', tryAgain);
         };
@@ -83,6 +94,7 @@ export function useDeviceStream(handlers: Handlers): void {
         const startWhenBack = () => {
             if (cancelled || waiting) return;
             waiting = true;
+            retryRef.current = tryAgain;
             window.addEventListener('online', tryAgain);
             document.addEventListener('visibilitychange', tryAgain);
         };

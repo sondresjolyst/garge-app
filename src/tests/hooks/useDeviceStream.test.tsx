@@ -3,7 +3,7 @@ import { render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { useDeviceStream } from '@/hooks/useDeviceStream';
 import { closeSessionPrompt, getSessionPromptOpen, SESSION_ERRORS } from '@sjolystinnovation/app-kit/session';
-import { auth, resetTestMocks } from '@sjolystinnovation/app-kit/testing';
+import { auth, makeSession, resetTestMocks, setSession } from '@sjolystinnovation/app-kit/testing';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 const handlers = new Map<string, (payload: unknown) => void>();
@@ -305,6 +305,20 @@ describe('useDeviceStream', () => {
             await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
             await new Promise((r) => setTimeout(r, 20));
             expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('connects again once the user signs back in on a visible page', async () => {
+            setSession(makeSession({ error: SESSION_ERRORS.refreshRejected }));
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Unauthorized', 401));
+            const view = render(<Probe onSwitch={() => { }} />);
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await new Promise((r) => setTimeout(r, 0));
+
+            // Signed in again in the prompt. No visibility or network event comes with that.
+            setSession(makeSession());
+            view.rerender(<Probe onSwitch={() => { }} />);
+
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
         });
 
         it('stays closed after unmount', async () => {
