@@ -7,6 +7,7 @@ import { auth, resetTestMocks } from '@sjolystinnovation/app-kit/testing';
 import { AxiosError, AxiosHeaders } from 'axios';
 
 const handlers = new Map<string, (payload: unknown) => void>();
+let closeHandler: ((error?: Error) => void) | undefined;
 
 const mockConnection = {
     on: vi.fn((event: string, fn: (payload: unknown) => void) => {
@@ -14,6 +15,9 @@ const mockConnection = {
     }),
     start: vi.fn(() => Promise.resolve()),
     stop: vi.fn(() => Promise.resolve()),
+    onclose: vi.fn((fn: (error?: Error) => void) => {
+        closeHandler = fn;
+    }),
 };
 
 const builderInstance = {
@@ -64,6 +68,7 @@ describe('useDeviceStream', () => {
         getTicket.mockReset();
         getTicket.mockResolvedValueOnce('ticket-1').mockResolvedValueOnce('ticket-2');
         handlers.clear();
+        closeHandler = undefined;
         mockConnection.on.mockClear();
         mockConnection.start.mockClear();
         mockConnection.stop.mockClear();
@@ -257,6 +262,62 @@ describe('useDeviceStream', () => {
             await new Promise((r) => setTimeout(r, 20));
             expect(session).not.toHaveBeenCalledWith({ broadcast: false });
             expect(getSessionPromptOpen()).toBe(false);
+        });
+    });
+
+    describe('after the connection is lost for good', () => {
+        afterEach(() => {
+            mockConnection.start.mockReset();
+            mockConnection.start.mockResolvedValue(undefined);
+        });
+
+        it('connects again when the browser comes back online after a failed start', async () => {
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Server error', 500));
+            render(<Probe onSwitch={() => { }} />);
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await new Promise((r) => setTimeout(r, 0));
+
+            window.dispatchEvent(new Event('online'));
+
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+        });
+
+        it('connects again when the page becomes visible after automatic reconnect gave up', async () => {
+            render(<Probe onSwitch={() => { }} />);
+            await waitFor(() => expect(closeHandler).toBeDefined());
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+
+            closeHandler!(new Error('Connection lost'));
+            document.dispatchEvent(new Event('visibilitychange'));
+
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+        });
+
+        it('waits for one signal only, so two events do not start twice', async () => {
+            render(<Probe onSwitch={() => { }} />);
+            await waitFor(() => expect(closeHandler).toBeDefined());
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+
+            closeHandler!(new Error('Connection lost'));
+            window.dispatchEvent(new Event('online'));
+            document.dispatchEvent(new Event('visibilitychange'));
+
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+            await new Promise((r) => setTimeout(r, 20));
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('stays closed after unmount', async () => {
+            const { unmount } = render(<Probe onSwitch={() => { }} />);
+            await waitFor(() => expect(closeHandler).toBeDefined());
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            unmount();
+
+            closeHandler!();
+            window.dispatchEvent(new Event('online'));
+
+            await new Promise((r) => setTimeout(r, 20));
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
         });
     });
 

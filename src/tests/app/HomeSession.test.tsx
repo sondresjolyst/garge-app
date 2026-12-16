@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { makeSession, navigation, resetTestMocks, setSession } from '@sjolystinnovation/app-kit/testing'
 import { SESSION_ERRORS } from '@sjolystinnovation/app-kit/session'
 
@@ -30,6 +30,35 @@ describe('home page', () => {
 
         expect(screen.getByText('dashboard')).toBeInTheDocument()
         expect(navigation.router.replace).not.toHaveBeenCalled()
+    })
+
+    describe('when the session read fails as the phone wakes', () => {
+        afterEach(() => vi.restoreAllMocks())
+
+        it('keeps the dashboard while the server cannot be asked', async () => {
+            const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+            setSession(makeSession({ roles: [] }))
+            const view = render(<HomePage />)
+
+            setSession(null)
+            view.rerender(<HomePage />)
+
+            await waitFor(() => expect(fetch).toHaveBeenCalled())
+            await act(async () => {})
+            expect(screen.getByText('dashboard')).toBeInTheDocument()
+            expect(screen.queryByText('marketing')).not.toBeInTheDocument()
+        })
+
+        it('shows the marketing page once the server confirms the session is gone', async () => {
+            vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 200 }))
+            setSession(makeSession({ roles: [] }))
+            const view = render(<HomePage />)
+
+            setSession(null)
+            view.rerender(<HomePage />)
+
+            expect(await screen.findByText('marketing')).toBeInTheDocument()
+        })
     })
 
     it.each(Object.values(SESSION_ERRORS))('sends a visitor whose session ended with %s to the login page', async (error) => {

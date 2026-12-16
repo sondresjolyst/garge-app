@@ -3,10 +3,9 @@
 import { useEffect, useRef } from 'react';
 import { HttpError, HubConnection, HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { getSession } from 'next-auth/react';
-import { isTerminalSessionError, openSessionPrompt } from '@sjolystinnovation/app-kit/session';
+import { isTerminalSessionError, openSessionPrompt, sessionGone } from '@sjolystinnovation/app-kit/session';
 import { isAxiosError } from 'axios';
 import DeviceHubService from '@/services/deviceHubService';
-import { sessionGone } from '@/lib/sessionGone';
 
 export interface SwitchEvent {
     id: number;
@@ -68,6 +67,48 @@ export function useDeviceStream(handlers: Handlers): void {
         let cancelled = false;
         let connection: HubConnection | null = null;
 
+        // SignalR stops reconnecting after a few tries, such as while a phone sleeps. The hook then
+        // starts the connection again on the first sign the device is back.
+        let waiting = false;
+        const stopWaiting = () => {
+            waiting = false;
+            window.removeEventListener('online', tryAgain);
+            document.removeEventListener('visibilitychange', tryAgain);
+        };
+        function tryAgain() {
+            if (cancelled || document.visibilityState !== 'visible') return;
+            stopWaiting();
+            void connect();
+        }
+        const startWhenBack = () => {
+            if (cancelled || waiting) return;
+            waiting = true;
+            window.addEventListener('online', tryAgain);
+            document.addEventListener('visibilitychange', tryAgain);
+        };
+
+        async function connect() {
+            if (!connection) return;
+            try {
+                await connection.start();
+                if (cancelled) {
+                    await connection.stop();
+                }
+            } catch (err) {
+                // React StrictMode mounts twice in development; the first
+                // cleanup aborts the in-flight start(). That abort is expected,
+                // so it is suppressed rather than logged.
+                if (cancelled) return;
+                if (err instanceof HttpError && err.statusCode === 401) {
+                    await checkSession();
+                }
+                if (process.env.NODE_ENV === 'development') {
+                    console.error('useDeviceStream connect failed:', err);
+                }
+                startWhenBack();
+            }
+        }
+
         (async () => {
             // NEXT_PUBLIC_API_URL is the REST root (e.g. https://host/api).
             // The SignalR hub is mapped at /hubs/devices on the API host,
@@ -112,27 +153,14 @@ export function useDeviceStream(handlers: Handlers): void {
                 handlersRef.current.onDeviceCreated?.(payload);
             });
 
-            try {
-                await connection.start();
-                if (cancelled) {
-                    await connection.stop();
-                }
-            } catch (err) {
-                // React StrictMode mounts twice in development; the first
-                // cleanup aborts the in-flight start(). That abort is expected,
-                // so it is suppressed rather than logged.
-                if (cancelled) return;
-                if (err instanceof HttpError && err.statusCode === 401) {
-                    await checkSession();
-                }
-                if (process.env.NODE_ENV === 'development') {
-                    console.error('useDeviceStream connect failed:', err);
-                }
-            }
+            connection.onclose(() => startWhenBack());
+
+            await connect();
         })();
 
         return () => {
             cancelled = true;
+            stopWaiting();
             // Suppress AbortError from stopping a connection that is still
             // negotiating; see the StrictMode double-mount note above.
             connection?.stop().catch(() => { });
