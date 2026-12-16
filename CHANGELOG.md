@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.29.0](https://github.com/sondresjolyst/garge-app/compare/v1.28.5...v1.29.0) (2026-12-16)
+
+
+### Features
+
+* ask before deleting a photo ([#712](https://github.com/sondresjolyst/garge-app/issues/712)) ([914d87f](https://github.com/sondresjolyst/garge-app/commit/914d87fb614db9872f9fdc55feef29cb6787ceeb))
+
 ## [1.28.5](https://github.com/sondresjolyst/garge-app/compare/v1.28.4...v1.28.5) (2026-12-16)
 
 
