@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { CameraIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { toast } from '@sjolystinnovation/app-kit/toast';
+import ConfirmModal from '@/components/ConfirmModal';
 import { compressImage } from '@/lib/imageUtils';
 import type { Photo, PhotoService } from '@/services/photoServiceFactory';
 
@@ -28,6 +29,7 @@ export default function PhotoUploader({
     const inputRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [confirmingDelete, setConfirmingDelete] = useState(false);
 
     const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -56,6 +58,7 @@ export default function PhotoUploader({
             toast.error('Failed to delete photo');
         } finally {
             setDeleting(false);
+            setConfirmingDelete(false);
         }
     };
 
@@ -88,7 +91,7 @@ export default function PhotoUploader({
                             <CameraIcon className="h-4 w-4" />
                         </button>
                         <button
-                            onClick={handleDelete}
+                            onClick={() => setConfirmingDelete(true)}
                             disabled={deleting}
                             title="Delete photo"
                             className="p-1.5 rounded-lg bg-gray-900/80 text-red-400 hover:text-red-300 transition-colors"
@@ -106,6 +109,15 @@ export default function PhotoUploader({
                     <CameraIcon className="h-6 w-6" />
                     <span className="text-sm">{uploading ? 'Uploading…' : addLabel}</span>
                 </button>
+            )}
+            {confirmingDelete && (
+                <ConfirmModal
+                    title="Delete photo"
+                    message="Are you sure you want to delete this photo?"
+                    confirmLabel="Delete"
+                    onConfirm={handleDelete}
+                    onCancel={() => setConfirmingDelete(false)}
+                />
             )}
         </div>
     );
