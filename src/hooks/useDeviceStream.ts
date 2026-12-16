@@ -42,6 +42,8 @@ interface Handlers {
     onSwitch?: (e: SwitchEvent) => void;
     onSensor?: (e: SensorEvent) => void;
     onDeviceCreated?: (e: DeviceCreatedEvent) => void;
+    /** Runs when the connection is back after it was lost or failed. Events sent meanwhile were missed. */
+    onReconnected?: () => void;
 }
 
 /**
@@ -99,12 +101,20 @@ export function useDeviceStream(handlers: Handlers): void {
             document.addEventListener('visibilitychange', tryAgain);
         };
 
+        // Set once a connection failed or was lost, so the next connect reports the gap.
+        let missedEvents = false;
+
         async function connect() {
             if (!connection) return;
             try {
                 await connection.start();
                 if (cancelled) {
                     await connection.stop();
+                    return;
+                }
+                if (missedEvents) {
+                    missedEvents = false;
+                    handlersRef.current.onReconnected?.();
                 }
             } catch (err) {
                 // React StrictMode mounts twice in development; the first
@@ -117,6 +127,7 @@ export function useDeviceStream(handlers: Handlers): void {
                 if (process.env.NODE_ENV === 'development') {
                     console.error('useDeviceStream connect failed:', err);
                 }
+                missedEvents = true;
                 startWhenBack();
             }
         }
@@ -165,7 +176,13 @@ export function useDeviceStream(handlers: Handlers): void {
                 handlersRef.current.onDeviceCreated?.(payload);
             });
 
-            connection.onclose(() => startWhenBack());
+            connection.onclose(() => {
+                missedEvents = true;
+                startWhenBack();
+            });
+            connection.onreconnected(() => {
+                handlersRef.current.onReconnected?.();
+            });
 
             await connect();
         })();

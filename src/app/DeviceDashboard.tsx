@@ -392,6 +392,8 @@ const DeviceDashboard: React.FC = () => {
             // devices) collapses to a single network round-trip.
             debouncedReload();
         },
+        // Readings sent while the connection was down never arrive as events, so load them.
+        onReconnected: () => debouncedReload(),
     });
 
     const handleRename = useCallback((id: number, name: string) => {

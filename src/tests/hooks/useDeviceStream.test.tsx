@@ -8,6 +8,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 
 const handlers = new Map<string, (payload: unknown) => void>();
 let closeHandler: ((error?: Error) => void) | undefined;
+let reconnectedHandler: ((connectionId?: string) => void) | undefined;
 
 const mockConnection = {
     on: vi.fn((event: string, fn: (payload: unknown) => void) => {
@@ -17,6 +18,9 @@ const mockConnection = {
     stop: vi.fn(() => Promise.resolve()),
     onclose: vi.fn((fn: (error?: Error) => void) => {
         closeHandler = fn;
+    }),
+    onreconnected: vi.fn((fn: (connectionId?: string) => void) => {
+        reconnectedHandler = fn;
     }),
 };
 
@@ -55,9 +59,10 @@ vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit
 interface ProbeProps {
     onSwitch?: (e: unknown) => void;
     onSensor?: (e: unknown) => void;
+    onReconnected?: () => void;
 }
-const Probe: React.FC<ProbeProps> = ({ onSwitch, onSensor }) => {
-    useDeviceStream({ onSwitch, onSensor });
+const Probe: React.FC<ProbeProps> = ({ onSwitch, onSensor, onReconnected }) => {
+    useDeviceStream({ onSwitch, onSensor, onReconnected });
     return null;
 };
 
@@ -69,6 +74,7 @@ describe('useDeviceStream', () => {
         getTicket.mockResolvedValueOnce('ticket-1').mockResolvedValueOnce('ticket-2');
         handlers.clear();
         closeHandler = undefined;
+        reconnectedHandler = undefined;
         mockConnection.on.mockClear();
         mockConnection.start.mockClear();
         mockConnection.stop.mockClear();
@@ -319,6 +325,51 @@ describe('useDeviceStream', () => {
             view.rerender(<Probe onSwitch={() => { }} />);
 
             await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+        });
+
+        it('reports a reconnect by SignalR, so missed events can be fetched', async () => {
+            const onReconnected = vi.fn();
+            render(<Probe onReconnected={onReconnected} />);
+            await waitFor(() => expect(reconnectedHandler).toBeDefined());
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            expect(onReconnected).not.toHaveBeenCalled();
+
+            reconnectedHandler!('id-2');
+
+            expect(onReconnected).toHaveBeenCalledTimes(1);
+        });
+
+        it('reports a reconnect after the hook started the connection again', async () => {
+            const onReconnected = vi.fn();
+            render(<Probe onReconnected={onReconnected} />);
+            await waitFor(() => expect(closeHandler).toBeDefined());
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+
+            closeHandler!(new Error('Connection lost'));
+            window.dispatchEvent(new Event('online'));
+
+            await waitFor(() => expect(onReconnected).toHaveBeenCalledTimes(1));
+        });
+
+        it('does not report the first connect', async () => {
+            const onReconnected = vi.fn();
+            render(<Probe onReconnected={onReconnected} />);
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await new Promise((r) => setTimeout(r, 0));
+
+            expect(onReconnected).not.toHaveBeenCalled();
+        });
+
+        it('reports a connect that follows a failed first try, since the page data may be stale', async () => {
+            const onReconnected = vi.fn();
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Server error', 500));
+            render(<Probe onReconnected={onReconnected} />);
+            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await new Promise((r) => setTimeout(r, 0));
+
+            window.dispatchEvent(new Event('online'));
+
+            await waitFor(() => expect(onReconnected).toHaveBeenCalledTimes(1));
         });
 
         it('stays closed after unmount', async () => {
