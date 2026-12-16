@@ -7,6 +7,7 @@ import Footer from './footer';
 import SessionProviderWrapper from './SessionProviderWrapper';
 import CookieBanner from '@/components/CookieBanner';
 import InstallPrompt from '@/components/InstallPrompt';
+import StandaloneZoomLock from '@/components/StandaloneZoomLock';
 import type { Metadata } from "next";
 import Script from 'next/script';
 import { Toaster } from 'sonner';
@@ -45,6 +46,7 @@ export default async function Layout({
                     </div>
                     <CookieBanner />
                     <InstallPrompt />
+                    <StandaloneZoomLock />
                     <Toaster position="bottom-center" theme="dark" richColors />
                 </SessionProviderWrapper>
             </body>

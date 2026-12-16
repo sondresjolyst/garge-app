@@ -48,6 +48,7 @@ vi.mock('sonner', async () => (await import('@sjolystinnovation/app-kit/testing'
 vi.mock('next/dynamic', () => ({ default: () => () => null }))
 
 import DeviceDashboard from '@/app/DeviceDashboard'
+import { useDeviceStream } from '@/hooks/useDeviceStream'
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 
@@ -92,6 +93,25 @@ describe('DeviceDashboard load', () => {
         expect(getAllSensors).toHaveBeenCalledTimes(1)
         expect(getAllSwitches).toHaveBeenCalledTimes(1)
         expect(getAllGroups).toHaveBeenCalledTimes(1)
+    })
+
+    it('loads again when live updates reconnect, so readings sent meanwhile show', async () => {
+        render(<DeviceDashboard />)
+        await waitFor(() => expect(screen.getByText(/12\.80/)).toBeInTheDocument())
+
+        // A reading arrived while the phone slept and the live connection was down.
+        getMultipleSensorsData.mockResolvedValue({
+            data: [
+                { sensorId: 1, value: 21.5, timestamp: daysAgo(0) },
+                { sensorId: 2, value: 13.4, timestamp: daysAgo(0) },
+            ],
+            totalCount: 2,
+        })
+        const handlers = vi.mocked(useDeviceStream).mock.calls.at(-1)![0]
+        handlers.onReconnected?.()
+
+        await waitFor(() => expect(screen.getByText(/13\.40/)).toBeInTheDocument())
+        expect(getAllSensors).toHaveBeenCalledTimes(2)
     })
 
     it('loads under StrictMode, which mounts effects twice', async () => {
