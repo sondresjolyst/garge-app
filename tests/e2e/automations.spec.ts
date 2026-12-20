@@ -90,4 +90,20 @@ test.describe('Automations', () => {
         await expect(toggle).toHaveAttribute('aria-checked', 'false')
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/security-sensor-off.png` })
     })
+
+    test('a sensor shared with the user and turned off by its owner says so, with no Turn on', async ({ page }) => {
+        await mockGarge(page)
+        await mockApi(page, '/api/sensors', [
+            { ...sensors[0] },
+            { ...sensors[1], customName: 'Shared garage', access: 'edit' },
+        ])
+        await mockApi(page, '/api/sensors/capacity', { used: 1, capacity: 5, bypass: false })
+        await page.goto('/profile/sensors')
+
+        const shared = page.locator('div', { has: page.getByText('Shared garage', { exact: true }) }).filter({ hasText: 'Device code' }).last()
+        await expect(shared.getByText('Off', { exact: true })).toBeVisible()
+        await expect(shared).toContainText('The owner has turned this sensor off. Its readings are hidden until they turn it back on.')
+        await expect(shared.getByRole('button', { name: 'Turn on' })).toHaveCount(0)
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/sensors-shared-off.png`, fullPage: true })
+    })
 })
