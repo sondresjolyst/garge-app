@@ -323,6 +323,7 @@ function securityErrorMessage(code: string | undefined): string {
         case 'invalid_charging_threshold':   return 'Set your charging automation to a normal battery voltage first';
         case 'unsupported_sensor':           return 'Garge Security only works on battery voltage sensors';
         case 'unsupported_hardware':         return UNSUPPORTED_HARDWARE;
+        case 'sensor_off':                   return 'Turn this sensor on in your profile first';
         default:                             return 'Failed to save Garge Security';
     }
 }

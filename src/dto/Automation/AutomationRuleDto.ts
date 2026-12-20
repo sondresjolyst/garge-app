@@ -15,4 +15,6 @@ export interface AutomationRuleDto {
     electricityPriceOperator?: string;
     timerDurationHours?: number;
     timerActivatedAt?: string | null;
+    /** False while the rule cannot act, for example because a sensor it uses is turned off. Absent from older API builds, where it counts as true. */
+    runnable?: boolean;
 }

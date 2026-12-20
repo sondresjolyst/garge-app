@@ -77,3 +77,27 @@ describe('DeviceManagePage load', () => {
         await waitFor(() => expect(screen.queryByText('Alpha')).not.toBeInTheDocument())
     })
 })
+
+describe('DeviceManagePage turned off sensor', () => {
+    const suspend = vi.fn(async () => ({}))
+    const activate = vi.fn(async () => ({}))
+
+    it('tells a sharee the owner turned it off and offers no Turn on', async () => {
+        const fetchAll = vi.fn(async (): Promise<Item[]> => [{ id: 1, customName: 'Garage', suspended: true, access: 'edit' }])
+        render(<DeviceManagePage config={config({ fetchAll, suspend, activate })} />)
+
+        expect(await screen.findByText('The owner has turned this sensor off. Its readings are hidden until they turn it back on.')).toBeInTheDocument()
+        expect(screen.getByText('Off')).toBeInTheDocument()
+        expect(screen.queryByText(/until you turn it back on/)).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /Turn on/ })).not.toBeInTheDocument()
+    })
+
+    it('tells the owner to turn it back on', async () => {
+        const fetchAll = vi.fn(async (): Promise<Item[]> => [{ id: 1, customName: 'Garage', suspended: true }])
+        render(<DeviceManagePage config={config({ fetchAll, suspend, activate })} />)
+
+        expect(await screen.findByText("This sensor is off. Its readings are hidden until you turn it back on. If you're out of capacity, turn another sensor off or add more.")).toBeInTheDocument()
+        expect(screen.queryByText(/The owner has turned/)).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /Turn on/ })).toBeInTheDocument()
+    })
+})

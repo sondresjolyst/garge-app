@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { makeSession, navigation, resetTestMocks, setSession } from '@sjolystinnovation/app-kit/testing'
 
 const { createRule, updateRule, getRules } = vi.hoisted(() => ({
@@ -27,7 +27,7 @@ vi.mock('@/services/sensorService', () => ({
     default: {
         getAllSensors: vi.fn(() => Promise.resolve([
             { id: 7, name: 'garge_a1b2c3d4e5f6_voltage', customName: 'Bike battery', defaultName: 'Voltage', type: 'voltage' },
-            { id: 9, name: 'garge_a1b2c3d4e5f6_temperature', customName: 'Garage temperature', defaultName: 'Temperature', type: 'temperature' },
+            { id: 9, name: 'garge_a1b2c3d4e5f6_temperature', customName: 'Garage temperature', defaultName: 'Temperature', type: 'temperature', suspended: true },
         ])),
         getMultipleSensorsData: vi.fn(() => Promise.resolve({ data: [], totalCount: 0 })),
     },
@@ -39,6 +39,7 @@ vi.mock('sonner', async () => (await import('@sjolystinnovation/app-kit/testing'
 vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit/testing')).nextAuthMock())
 
 import AutomationsPage from '@/app/(protected)/automations/page'
+import SensorService, { type Sensor } from '@/services/sensorService'
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -139,5 +140,71 @@ describe('AutomationsPage charging preset', () => {
 
         expect(screen.getByDisplayValue('Select a sensor')).toBeEnabled()
         expect(screen.getByRole('dialog', { hidden: true })).toHaveAttribute('aria-hidden', 'true')
+    })
+})
+
+describe('AutomationsPage paused rules', () => {
+    const rule = (id: number, sensorId: number, extra: object = {}) => ({
+        id, targetType: 'relay', targetId: 11, sensorType: 'voltage', sensorId, condition: '<',
+        threshold: 12, action: 'on', isEnabled: true, lastTriggeredAt: null, ...extra,
+    })
+    const card = (sensor: string) => screen.findByRole('article', { name: new RegExp(`^Turn on Charger when ${sensor} drops below 12`) })
+    const OWNER_REASON = "This rule does not run while Garage temperature is turned off. Turn it on in Sensors. If you're out of capacity, turn another sensor off or add more."
+
+    beforeEach(() => { navigation.searchParams = new URLSearchParams() })
+
+    it('shows the owner of a turned off sensor as paused, with its toggle and Edit still usable', async () => {
+        getRules.mockResolvedValue([rule(4, 9, { runnable: false })])
+        updateRule.mockResolvedValue({})
+        render(<AutomationsPage />)
+
+        const paused = await card('Garage temperature')
+        expect(within(paused).getByText('Paused')).toBeInTheDocument()
+        expect(paused).toHaveTextContent(OWNER_REASON)
+        expect(within(paused).getByRole('link', { name: 'Turn it on in Sensors' })).toHaveAttribute('href', '/profile/sensors')
+        expect(within(paused).getByRole('button', { name: 'Edit' })).toBeEnabled()
+
+        fireEvent.click(within(paused).getByRole('switch'))
+        await waitFor(() => expect(updateRule).toHaveBeenCalledWith(4, expect.objectContaining({ isEnabled: false })))
+    })
+
+    it.each(['edit', 'read'] as const)('tells a sharee with %s access that the owner turned the sensor off, with no link', async access => {
+        vi.mocked(SensorService.getAllSensors).mockResolvedValueOnce([
+            { id: 9, name: 'garge_a1b2c3d4e5f6_temperature', customName: 'Garage temperature', defaultName: 'Temperature', type: 'temperature', suspended: true, access } as Sensor,
+        ])
+        getRules.mockResolvedValue([rule(4, 9, { runnable: false })])
+        render(<AutomationsPage />)
+
+        const paused = await card('Garage temperature')
+        expect(paused).toHaveTextContent('This rule does not run while the owner has Garage temperature turned off.')
+        expect(paused).not.toHaveTextContent('Turn it on')
+        expect(within(paused).queryByRole('link')).not.toBeInTheDocument()
+    })
+
+    it('gives the general reason when the rule sensor itself is on', async () => {
+        getRules.mockResolvedValue([rule(5, 7, { runnable: false })])
+        render(<AutomationsPage />)
+
+        const paused = await card('Bike battery')
+        expect(within(paused).getByText('Paused')).toBeInTheDocument()
+        expect(paused).toHaveTextContent('This rule does not run right now. A sensor it needs is turned off, or you no longer have access to its sensor or socket.')
+    })
+
+    it('does not mark a disabled rule paused', async () => {
+        getRules.mockResolvedValue([rule(5, 9, { runnable: false, isEnabled: false })])
+        render(<AutomationsPage />)
+
+        const disabled = await card('Garage temperature')
+        expect(within(disabled).queryByText('Paused')).not.toBeInTheDocument()
+        expect(disabled).not.toHaveTextContent('does not run')
+    })
+
+    it('does not mark a rule paused when the API leaves runnable out', async () => {
+        getRules.mockResolvedValue([rule(6, 7)])
+        render(<AutomationsPage />)
+
+        const running = await card('Bike battery')
+        expect(within(running).queryByText('Paused')).not.toBeInTheDocument()
+        expect(running).not.toHaveTextContent('does not run')
     })
 })
