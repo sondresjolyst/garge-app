@@ -270,6 +270,18 @@ describe('DeviceDrawer Garge Security', () => {
         await waitFor(() => expect(toastSpies.error).toHaveBeenCalledWith('Turn on push or email notifications in your profile first'))
     })
 
+    it('tells the user to turn the sensor on when the API refuses a turned off sensor', async () => {
+        updateSensorSecurity.mockRejectedValue(refusal('Turn this sensor on before you turn on Garge Security.', 'sensor_off'))
+        render(<DeviceDrawer device={makeVoltage()} onClose={() => {}} onRename={() => {}} />)
+
+        const toggle = await screen.findByRole('switch', { name: 'Turn on Garge Security' })
+        await waitFor(() => expect(toggle).toBeEnabled())
+        fireEvent.click(toggle)
+
+        await waitFor(() => expect(toastSpies.error).toHaveBeenCalledWith('Turn this sensor on in your profile first'))
+        expect(screen.getByRole('switch', { name: 'Turn on Garge Security' })).toHaveAttribute('aria-checked', 'false')
+    })
+
     it('says the save failed when the refusal has no code', async () => {
         updateSensorSecurity.mockRejectedValue(new Error('Something broke.'))
         render(<DeviceDrawer device={makeVoltage()} onClose={() => {}} onRename={() => {}} />)
