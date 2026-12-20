@@ -37,18 +37,18 @@ test.describe('Automations', () => {
         ])
         await page.goto('/automations')
 
-        const running = page.locator('.rounded-2xl', { has: page.getByRole('heading', { name: 'Charger' }) })
+        const running = page.getByRole('article', { name: 'Turn on Charger when Bike battery drops below 12.2 V' })
         await expect(running).toBeVisible()
         await expect(running.getByText('Paused')).toHaveCount(0)
 
-        const offSensor = page.locator('.rounded-2xl', { hasText: 'Garage temperature' })
+        const offSensor = page.getByRole('article', { name: 'Turn on Heater when Garage temperature drops below 5 °C' })
         await expect(offSensor.getByText('Paused', { exact: true })).toBeVisible()
-        await expect(offSensor).toContainText('This rule does not run while Garage temperature is turned off. Turn it on in Sensors.')
+        await expect(offSensor).toContainText("This rule does not run while Garage temperature is turned off. Turn it on in Sensors. If you're out of capacity, turn another sensor off or add more.")
         await expect(offSensor.getByRole('link', { name: 'Turn it on in Sensors' })).toHaveAttribute('href', '/profile/sensors')
         await expect(offSensor.getByRole('switch')).toBeEnabled()
         await expect(offSensor.getByRole('button', { name: 'Edit' })).toBeEnabled()
 
-        const general = page.locator('.rounded-2xl', { has: page.getByText('Bike battery') }).filter({ has: page.getByRole('heading', { name: 'Heater' }) })
+        const general = page.getByRole('article', { name: 'Turn on Heater when Bike battery drops below 12.2 V' })
         await expect(general).toContainText('This rule does not run right now. A sensor it needs is turned off, or you no longer have access to its sensor or socket.')
 
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/automations-paused.png`, fullPage: true })
@@ -65,6 +65,19 @@ test.describe('Automations', () => {
         await expect(page.getByText('Paused', { exact: true })).toBeVisible()
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/automations-paused-phone.png`, fullPage: true })
+    })
+
+    test('a paused rule on a sensor shared with the user says the owner turned it off, with no link', async ({ page }) => {
+        await mockGarge(page)
+        await mockApi(page, '/api/sensors', [{ ...sensors[0] }, { ...sensors[1], customName: 'Shared garage', access: 'edit' }])
+        await mockApi(page, '/api/automation', [rule(2, 9, 12, { runnable: false })])
+        await page.goto('/automations')
+
+        const shared = page.getByRole('article', { name: 'Turn on Heater when Shared garage drops below 5 °C' })
+        await expect(shared.getByText('Paused', { exact: true })).toBeVisible()
+        await expect(shared).toContainText('This rule does not run while the owner has Shared garage turned off.')
+        await expect(shared.getByRole('link')).toHaveCount(0)
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/automations-paused-sharee.png`, fullPage: true })
     })
 
     test('turning on Garge Security on a turned off sensor says to turn the sensor on', async ({ page }) => {

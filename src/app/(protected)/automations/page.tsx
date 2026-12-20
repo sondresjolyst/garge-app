@@ -349,12 +349,15 @@ const AutomationsPage: React.FC = () => {
         const switchName = switchObj ? (switchObj.customName ?? switchObj.name) : `Socket ${rule.targetId}`;
         const sensorName = sensorObj?.customName ?? sensorObj?.defaultName ?? `Sensor ${rule.sensorId}`;
         const isOn       = rule.action === 'on';
-        const paused     = rule.runnable === false;
+        const paused     = rule.isEnabled && rule.runnable === false;
         const accent     = !rule.isEnabled ? 'border-l-gray-600 opacity-55' : paused ? 'border-l-amber-500' : 'border-l-sky-500';
+        const ownsSensor = (sensorObj?.access ?? 'owner') === 'owner';
+        const ruleName   = `${isOn ? 'Turn on' : 'Turn off'} ${switchName} when ${sensorName} ${verb} ${rule.threshold}${unit ? ` ${unit}` : ''}`;
 
         return (
-            <div
+            <article
                 key={rule.id}
+                aria-label={ruleName}
                 className={`relative bg-gray-800/60 border border-gray-700/40 border-l-4 rounded-2xl backdrop-blur-sm shadow-lg flex flex-col transition-all duration-300 ${accent}`}
             >
                 {/* Header: name + toggle */}
@@ -386,7 +389,9 @@ const AutomationsPage: React.FC = () => {
                     {paused && (
                         <p className="rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2.5 text-xs text-amber-400 leading-snug">
                             {sensorObj?.suspended
-                                ? <>This rule does not run while {sensorName} is turned off. <Link href="/profile/sensors" className="underline hover:text-amber-300">Turn it on in Sensors</Link>.</>
+                                ? ownsSensor
+                                    ? <>This rule does not run while {sensorName} is turned off. <Link href="/profile/sensors" className="underline hover:text-amber-300">Turn it on in Sensors</Link>. If you&apos;re out of capacity, turn another sensor off or add more.</>
+                                    : `This rule does not run while the owner has ${sensorName} turned off.`
                                 : 'This rule does not run right now. A sensor it needs is turned off, or you no longer have access to its sensor or socket.'}
                         </p>
                     )}
@@ -458,7 +463,7 @@ const AutomationsPage: React.FC = () => {
                         Edit
                     </button>
                 </div>
-            </div>
+            </article>
         );
     };
 
