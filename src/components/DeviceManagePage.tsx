@@ -308,7 +308,7 @@ export function DeviceManagePage<T extends DeviceItem>({ config }: Props<T>) {
                                                     {item.suspended && (
                                                         <p className="text-xs text-amber-400/80 pt-1">
                                                             {isOwner(item)
-                                                                ? <>Off — its readings are hidden. Turn it back on to view them. If you&apos;re out of capacity, turn another sensor off or add more.</>
+                                                                ? <>This {label} is off. Its readings are hidden until you turn it back on. If you&apos;re out of capacity, turn another {label} off or add more.</>
                                                                 : `The owner has turned this ${label} off. Its readings are hidden until they turn it back on.`}
                                                         </p>
                                                     )}
