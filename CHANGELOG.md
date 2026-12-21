@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.30.0](https://github.com/sondresjolyst/garge-app/compare/v1.29.0...v1.30.0) (2026-12-21)
+
+
+### Features
+
+* **automation:** show paused rules and the sensor off message ([#718](https://github.com/sondresjolyst/garge-app/issues/718)) ([2c27bf1](https://github.com/sondresjolyst/garge-app/commit/2c27bf196896b69010345113649603d42fbf8d99))
+
+
+### Bug Fixes
+
+* **text:** drop em dashes from the app text ([#720](https://github.com/sondresjolyst/garge-app/issues/720)) ([feb025c](https://github.com/sondresjolyst/garge-app/commit/feb025c11e0ab59ce98551078b7a034c847a34a7)), closes [#719](https://github.com/sondresjolyst/garge-app/issues/719)
+
+
+### Dependencies
+
+* **npm:** update next from 16.5.0 to 16.5.1 ([0f93e78](https://github.com/sondresjolyst/garge-app/commit/0f93e78afe857f3697aaea6a38e501c1741c22a6))
+
 ## [1.29.0](https://github.com/sondresjolyst/garge-app/compare/v1.28.5...v1.29.0) (2026-12-16)
 
 
