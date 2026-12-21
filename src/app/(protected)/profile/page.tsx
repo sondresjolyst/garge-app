@@ -440,7 +440,7 @@ const Profile: React.FC = () => {
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm text-gray-400">Phone</span>
                                         <div className="flex items-center gap-2">
-                                            <span className="text-sm text-gray-100">{user.phoneNumber || '—'}</span>
+                                            <span className="text-sm text-gray-100">{user.phoneNumber || 'Not set'}</span>
                                             <button onClick={startEditPhone} aria-label="Edit phone" className="p-1.5 rounded-lg text-gray-500 hover:text-gray-300 hover:bg-gray-700/60 transition-all">
                                                 <PencilIcon className="h-3.5 w-3.5" />
                                             </button>
@@ -654,7 +654,7 @@ const Profile: React.FC = () => {
                             <div className="flex items-center justify-between gap-4">
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm text-gray-100 font-medium">Offline alerts on this device</p>
-                                    <p className="text-xs text-gray-500 mt-0.5">Receive a push notification here when a sensor stops reporting. Toggle is per-device — enable on each browser or installed app where you want alerts.</p>
+                                    <p className="text-xs text-gray-500 mt-0.5">Receive a push notification here when a sensor stops reporting. Turn it on in each browser or installed app where you want alerts.</p>
                                 </div>
                                 <Toggle
                                     checked={pushEnabled}

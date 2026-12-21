@@ -9,9 +9,9 @@ describe('StatCard', () => {
         expect(screen.getByText('Users')).toBeInTheDocument()
     })
 
-    it('shows an em dash for nullish values by default', () => {
+    it('shows No data for nullish values by default', () => {
         render(<StatCard label="Users" value={undefined} />)
-        expect(screen.getByText('—')).toBeInTheDocument()
+        expect(screen.getByText('No data')).toBeInTheDocument()
     })
 
     it('renders an empty value verbatim when placeholderWhenEmpty is false', () => {
@@ -31,7 +31,7 @@ describe('StatGrid', () => {
         )
         expect(screen.getByText('1')).toBeInTheDocument()
         expect(screen.getByText('2')).toBeInTheDocument()
-        expect(screen.getByText('—')).toBeInTheDocument()
+        expect(screen.getByText('No data')).toBeInTheDocument()
         expect(screen.getByText('A')).toBeInTheDocument()
     })
 })

@@ -96,7 +96,7 @@ function formatValue(device: UnifiedDevice): string {
     if (device.kind === 'socket') {
         if (device.latestState === 'ON')  return 'On';
         if (device.latestState === 'OFF') return 'Off';
-        return '—';
+        return 'Unknown';
     }
     return formatSensorValue(device.type, device.latestValue);
 }

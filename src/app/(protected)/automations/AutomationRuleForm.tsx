@@ -269,7 +269,7 @@ const AutomationRuleForm: React.FC<AutomationRuleFormProps> = ({
                 return (
                     <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium ${met ? 'bg-amber-500/10 border-amber-500/20 text-amber-400' : 'bg-gray-800/50 border-gray-700/30 text-gray-500'}`}>
                         <BoltIcon className="h-3.5 w-3.5 flex-shrink-0" />
-                        {met ? `Would trigger now — current value: ${current}${unit ? ` ${unit}` : ''}` : `Would not trigger — current value: ${current}${unit ? ` ${unit}` : ''}`}
+                        {met ? `Would trigger now. Current value: ${current}${unit ? ` ${unit}` : ''}` : `Would not trigger. Current value: ${current}${unit ? ` ${unit}` : ''}`}
                     </div>
                 );
             })()}

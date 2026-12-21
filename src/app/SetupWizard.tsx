@@ -519,8 +519,8 @@ const SetupWizard: React.FC<WizardProps> = ({ onClose, prefillSensor, initialSte
                                 <ol className="space-y-1.5 text-sm text-gray-400 list-decimal list-inside">
                                     <li>Power on your Garge device.</li>
                                     <li>On your phone, join the Wi-Fi network named &quot;Garge …&quot;.</li>
-                                    <li>The setup page opens — choose your home Wi-Fi and enter this pairing code.</li>
-                                    <li>Come back here — the device appears automatically.</li>
+                                    <li>The setup page opens. Choose your home Wi-Fi and enter this pairing code.</li>
+                                    <li>Come back here. The device appears automatically.</li>
                                 </ol>
                                 <p className="text-sm">
                                     <a href="/help#step-power" target="_blank" rel="noopener noreferrer" className="text-sky-400 hover:text-sky-300 transition-colors">
@@ -578,7 +578,7 @@ const SetupWizard: React.FC<WizardProps> = ({ onClose, prefillSensor, initialSte
                         )}
 
                         <Btn variant="ghost" onClick={() => setStep(2)}>
-                            Skip — just create a group
+                            Skip and create a group
                         </Btn>
                     </div>
                 );

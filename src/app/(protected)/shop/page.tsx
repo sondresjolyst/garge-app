@@ -85,7 +85,7 @@ export default function ShopPage() {
         const qty = getQty(item.id);
         const next = addToCart(cart, item.id, item.stockCount, qty);
         if (next === cart) {
-            toast.error('Cannot add more — stock limit reached.');
+            toast.error('Cannot add more. That is all we have in stock.');
             return;
         }
         setCart(next);
@@ -364,7 +364,7 @@ export default function ShopPage() {
                         <>
                             <span className="text-gray-300">{phoneSubModal.product.name}</span>
                             {phoneSubModal.quantity > 1 && <> {' × '}{phoneSubModal.quantity}</>}
-                            {' — '}
+                            {' · '}
                             {formatNok(phoneSubModal.product.priceInOre * phoneSubModal.quantity)} / {phoneSubModal.product.interval === 'Monthly' ? 'month' : 'year'}{vatEnabled && ` · ${VAT_LABEL}`}
                         </>
                     }

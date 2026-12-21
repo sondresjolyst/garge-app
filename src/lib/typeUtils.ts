@@ -23,7 +23,7 @@ export function typeEmoji(type: string): string {
 }
 
 export function formatSensorValue(type: string, value: number | null | undefined): string {
-    if (value === undefined || value === null) return '—';
+    if (value === undefined || value === null) return 'No data';
     const t = type.toLowerCase();
     if (t === 'temperature') return `${Number(value).toFixed(1)} °C`;
     if (t === 'humidity')    return `${Number(value).toFixed(1)} %`;

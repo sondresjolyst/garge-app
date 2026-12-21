@@ -306,7 +306,7 @@ const AutomationsPage: React.FC = () => {
             </div>
             <h2 className="text-xl font-semibold text-gray-100 mb-2">No automations yet</h2>
             <p className="text-gray-400 text-sm leading-relaxed mb-8">
-                Automations watch your sensors and automatically control switches — like turning on a heater when the temperature drops too low.
+                Automations watch your sensors and control your switches automatically. For example, they turn on a heater when the temperature drops too low.
             </p>
             <div className="w-full space-y-2.5 mb-8 text-left">
                 {[
@@ -437,7 +437,7 @@ const AutomationsPage: React.FC = () => {
                                 <ClockIcon className="h-4 w-4 text-gray-400 flex-shrink-0" />
                                 <span>
                                     {rule.timerActivatedAt
-                                        ? <><span className="font-medium text-sky-400">Active</span> — {formatTimerRemaining(rule.timerActivatedAt, rule.timerDurationHours)}</>
+                                        ? <><span className="font-medium text-sky-400">Active</span> · {formatTimerRemaining(rule.timerActivatedAt, rule.timerDurationHours)}</>
                                         : <>After <span className="font-semibold text-white">{rule.timerDurationHours}h</span></>
                                     }
                                 </span>

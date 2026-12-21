@@ -161,7 +161,7 @@ const TimelineBar: React.FC<{ segments: Segment[]; rangeStart: number; rangeEnd:
                 {active && (
                     <p className="text-[11px] text-gray-400 tabular-nums">
                         <span className={active.on ? 'text-green-400 font-medium' : 'text-gray-500 font-medium'}>{active.on ? 'ON' : 'OFF'}</span>
-                        {' — '}
+                        {' · '}
                         {formatDateTime(new Date(active.start).toISOString())}
                         {' → '}
                         {formatDateTime(new Date(active.end).toISOString())}
@@ -742,12 +742,12 @@ const DeviceDrawer: React.FC<DeviceDrawerProps> = ({ device, onClose, onRename, 
                                 <div className="bg-gray-800/60 border border-gray-700/40 rounded-2xl p-4 space-y-3">
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="text-gray-500">Time on</span>
-                                        <span className="text-gray-200 font-medium">{onMs > 0 ? formatDuration(onMs) : '—'}</span>
+                                        <span className="text-gray-200 font-medium">{onMs > 0 ? formatDuration(onMs) : '0m'}</span>
                                     </div>
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="text-gray-500">Last state change</span>
                                         <span className="text-gray-200 font-medium text-right">
-                                            {lastEvent ? formatDateTime(lastEvent.timestamp) : '—'}
+                                            {lastEvent ? formatDateTime(lastEvent.timestamp) : 'None'}
                                         </span>
                                     </div>
                                     {lastEvent && (

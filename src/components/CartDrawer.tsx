@@ -165,7 +165,7 @@ export default function CartDrawer({
                                         </p>
                                     </div>
                                     {overStock && (
-                                        <p className="text-[11px] text-red-400">Only {item.stockCount} in stock — reduce quantity.</p>
+                                        <p className="text-[11px] text-red-400">Only {item.stockCount} in stock. Reduce the quantity.</p>
                                     )}
                                 </div>
                             );

@@ -133,7 +133,7 @@ export default function AdminOrdersPage() {
                                         {countdown && (
                                             <p className={`text-xs ${countdown.expired ? 'text-red-400' : countdown.days <= 2 ? 'text-red-400' : countdown.days <= 4 ? 'text-amber-400' : 'text-gray-500'}`}>
                                                 {countdown.expired
-                                                    ? 'Reservation expired — capture before Vipps releases the hold.'
+                                                    ? 'Reservation expired. Capture before Vipps releases the hold.'
                                                     : `Reservation expires in ${countdown.days} day${countdown.days === 1 ? '' : 's'}.`}
                                             </p>
                                         )}

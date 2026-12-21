@@ -26,8 +26,8 @@ describe('typeEmoji', () => {
 })
 
 describe('formatSensorValue', () => {
-    it('returns — for null', () => expect(formatSensorValue('temperature', null)).toBe('—'))
-    it('returns — for undefined', () => expect(formatSensorValue('temperature', undefined)).toBe('—'))
+    it('returns No data for null', () => expect(formatSensorValue('temperature', null)).toBe('No data'))
+    it('returns No data for undefined', () => expect(formatSensorValue('temperature', undefined)).toBe('No data'))
     it('formats temperature to 1 decimal', () => expect(formatSensorValue('temperature', 22.567)).toBe('22.6 °C'))
     it('formats humidity to 1 decimal', () => expect(formatSensorValue('humidity', 54)).toBe('54.0 %'))
     it('formats voltage to 2 decimals', () => expect(formatSensorValue('voltage', 12.1)).toBe('12.10 V'))

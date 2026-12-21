@@ -73,7 +73,7 @@ describe('formatApiError', () => {
 
     it('returns the conflict fallback on 409 with no body', () => {
         const err = axiosErrorWith(409, {})
-        expect(formatApiError(err, 'fallback')).toBe('Conflict — already exists.')
+        expect(formatApiError(err, 'fallback')).toBe('This already exists.')
     })
 
     it('returns the server message on 502 and 503, which name the failing service', () => {

@@ -175,11 +175,11 @@ export default function BillingPage() {
                                     <div className="grid grid-cols-2 gap-2 text-xs">
                                         <div>
                                             <p className="text-gray-600">Start date</p>
-                                            <p className="text-gray-400 mt-0.5">{sub.startDate ? formatDate(sub.startDate) : '—'}</p>
+                                            <p className="text-gray-400 mt-0.5">{sub.startDate ? formatDate(sub.startDate) : 'Not set'}</p>
                                         </div>
                                         <div>
                                             <p className="text-gray-600">{isStoppedGrace ? 'Access until' : 'Next charge'}</p>
-                                            <p className="text-gray-400 mt-0.5">{sub.nextChargeDate ? formatDate(sub.nextChargeDate) : '—'}</p>
+                                            <p className="text-gray-400 mt-0.5">{sub.nextChargeDate ? formatDate(sub.nextChargeDate) : 'Not set'}</p>
                                         </div>
                                     </div>
 
@@ -291,7 +291,7 @@ export default function BillingPage() {
                                 After {deriveCancelEndDate(cancelTarget)}, sensors beyond your capacity are turned off.
                             </p>
                             <p className="mt-2 text-xs text-gray-400">
-                                Your history is kept for as long as you own the device, so if you come back — even after a seasonal break — you can pick up where you left off and compare year over year. You can turn this off in <Link href="/profile" className="text-sky-400 hover:text-sky-300">your profile</Link>, and you can export or remove any sensor anytime.
+                                Your history is kept for as long as you own the device. If you come back after a seasonal break, you can pick up where you left off and compare year over year. You can turn this off in <Link href="/profile" className="text-sky-400 hover:text-sky-300">your profile</Link>, and you can export or remove any sensor anytime.
                             </p>
                         </>
                     }
