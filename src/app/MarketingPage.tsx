@@ -30,7 +30,7 @@ const features = [
     {
         icon: DevicePhoneMobileIcon,
         title: 'Any device',
-        description: 'Fully responsive web app — works great on phone, tablet, and desktop.',
+        description: 'The web app works great on phone, tablet, and desktop.',
     },
     {
         icon: ShieldCheckIcon,
@@ -42,7 +42,7 @@ const features = [
 const faqs = [
     {
         q: 'What is the difference between Garge Sensor and Garge Voltmeter?',
-        a: 'Garge Sensor monitors temperature and humidity. Garge Voltmeter is dedicated to monitoring battery voltage — useful for tracking the health of remote battery-powered devices.',
+        a: 'Garge Sensor monitors temperature and humidity. Garge Voltmeter monitors battery voltage. Use it to track the health of remote battery-powered devices.',
     },
     {
         q: 'How do I add a device to my account?',
@@ -50,7 +50,7 @@ const faqs = [
     },
     {
         q: 'Can I access my data remotely?',
-        a: 'Yes — the Garge dashboard is a web app accessible from any device with an internet connection.',
+        a: 'Yes. The Garge dashboard is a web app you can open on any device with an internet connection.',
     },
     {
         q: 'Can I rename my sensors?',
@@ -86,7 +86,7 @@ export default function MarketingPage() {
                         Know what&apos;s happening<br className="hidden sm:block" /> in your space
                     </h1>
                     <p className="text-lg text-gray-400 max-w-xl mx-auto">
-                        Garge monitors temperature, humidity, and voltage in real time — so you&apos;re always in the loop, wherever you are.
+                        Garge monitors temperature, humidity, and voltage in real time. You stay in the loop wherever you are.
                     </p>
                 </div>
                 <div className="flex gap-3 flex-wrap justify-center">

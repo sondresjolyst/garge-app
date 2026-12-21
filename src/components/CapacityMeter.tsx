@@ -32,7 +32,7 @@ export default function CapacityMeter({ used, capacity, bypass = false, loading 
     if (capacity === 0) {
         return (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-900/50 border border-gray-700/40 px-3 py-2.5">
-                <p className="text-xs text-gray-400">No active subscription — no sensor capacity.</p>
+                <p className="text-xs text-gray-400">No active subscription, so no sensor capacity.</p>
                 <Link href="/shop" className="text-xs font-medium text-sky-400 hover:text-sky-300 whitespace-nowrap">See plans →</Link>
             </div>
         );
@@ -57,7 +57,7 @@ export default function CapacityMeter({ used, capacity, bypass = false, loading 
                 </div>
             )}
             {atCapacity && (
-                <p className="text-[11px] text-amber-400/80">At capacity — turn a sensor off, or add capacity to add more.</p>
+                <p className="text-[11px] text-amber-400/80">At capacity. Turn a sensor off, or add capacity to add more.</p>
             )}
         </div>
     );

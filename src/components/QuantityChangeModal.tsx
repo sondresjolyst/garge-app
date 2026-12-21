@@ -44,7 +44,7 @@ export default function QuantityChangeModal({
         >
                 <div>
                     <p id="qty-change-title" className="text-sm font-semibold text-gray-100">Change quantity</p>
-                    <p className="text-xs text-gray-500 mt-1">{subscription.productName} — currently × {subscription.quantity}</p>
+                    <p className="text-xs text-gray-500 mt-1">{subscription.productName} · currently × {subscription.quantity}</p>
                 </div>
 
                 <div className="flex items-center justify-center gap-3">
@@ -81,7 +81,7 @@ export default function QuantityChangeModal({
                     </p>
                 ) : qty < subscription.quantity ? (
                     <p className="text-[11px] text-amber-400">
-                        Decreasing quantity takes effect on the next charge. No Vipps action required. Sensors beyond your reduced capacity are then turned off — but their history is kept for as long as you own them, so re-subscribing restores it (and you keep year-over-year data). You can turn retention off in your profile, and export or remove any sensor anytime.
+                        Decreasing quantity takes effect on the next charge. No Vipps action required. Sensors beyond your reduced capacity are then turned off. Their history is kept for as long as you own them. If you subscribe again, it comes back with your year-over-year data. You can turn retention off in your profile, and export or remove any sensor anytime.
                     </p>
                 ) : null}
 

@@ -8,7 +8,7 @@ export interface StatItem {
 }
 
 interface StatCardProps extends StatItem {
-    /** Renders an em dash when the value is null/undefined. Defaults to true. */
+    /** Renders "No data" when the value is null/undefined. Defaults to true. */
     placeholderWhenEmpty?: boolean;
 }
 
@@ -17,7 +17,7 @@ interface StatCardProps extends StatItem {
  * in the shared `bg-gray-900/50` rounded card.
  */
 export const StatCard: React.FC<StatCardProps> = ({ label, value, placeholderWhenEmpty = true }) => {
-    const display = placeholderWhenEmpty ? (value ?? '—') : value;
+    const display = placeholderWhenEmpty ? (value ?? 'No data') : value;
     return (
         <div className="bg-gray-900/50 border border-gray-700/40 rounded-xl p-4">
             <p className="text-2xl font-bold text-gray-100 tabular-nums">{display}</p>

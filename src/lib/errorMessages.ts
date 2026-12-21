@@ -6,7 +6,7 @@ export const STATUS_MESSAGES: StatusMessages = {
     401: 'Not authorized.',
     403: 'Not authorized.',
     404: 'Not found.',
-    409: 'Conflict — already exists.',
+    409: 'This already exists.',
     429: 'Too many requests. Wait a moment.',
 };
 

@@ -306,7 +306,7 @@ export default function AdminPage() {
                                                 : 'border-gray-700/40 hover:border-gray-600/60'
                                         }`}
                                     >
-                                        <p className="text-2xl font-bold text-gray-100 tabular-nums">{value ?? '—'}</p>
+                                        <p className="text-2xl font-bold text-gray-100 tabular-nums">{value ?? 'No data'}</p>
                                         <p className={`text-xs mt-1 ${isSelected ? 'text-sky-400' : 'text-gray-500'}`}>{label}</p>
                                     </button>
                                 );
@@ -402,7 +402,7 @@ export default function AdminPage() {
                             </div>
                             <div className="bg-gray-900/50 border border-gray-700/40 rounded-xl p-4">
                                 <p className="text-xs text-gray-500 mb-1">Last refreshed</p>
-                                <p className="text-sm font-medium text-gray-300">{loadedAt ? loadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '—'}</p>
+                                <p className="text-sm font-medium text-gray-300">{loadedAt ? loadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : 'Not yet'}</p>
                             </div>
                         </div>
                     </Section>
