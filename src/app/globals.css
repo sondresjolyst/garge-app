@@ -129,12 +129,9 @@
 }
 
 /* ── Design tokens ─────────────────────────────────────────────────────────── */
+/* touch-action: manipulation turns off double-tap zoom. */
 html {
     scrollbar-gutter: stable;
-}
-
-/* The installed app has no double-tap zoom. StandaloneZoomLock sets the class. */
-html.standalone {
     touch-action: manipulation;
 }
 
