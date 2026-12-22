@@ -2,15 +2,16 @@
 
 import React from 'react';
 import { useEscapeKey } from '@/lib/useEscapeKey';
+import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 export interface ModalProps {
     /** Whether the modal is rendered. When false, nothing is mounted. */
     open: boolean;
-    /** Called on backdrop click and Escape (unless `closable` is false). */
+    /** Called on backdrop click, Escape and the back gesture (unless `closable` is false). */
     onClose: () => void;
     children: React.ReactNode;
-    /** Guards backdrop-click and Escape — e.g. set to false while submitting. Defaults to true. */
+    /** Guards backdrop-click, Escape and back, for example while submitting. Defaults to true. */
     closable?: boolean;
     /** Dialog role. Defaults to "dialog"; ConfirmModal uses "alertdialog". */
     role?: 'dialog' | 'alertdialog';
@@ -50,6 +51,7 @@ const Modal: React.FC<ModalProps> = ({
     backdropClassName = '',
 }) => {
     useEscapeKey(open && closable, onClose);
+    useBackToClose(open, onClose, closable);
     useBodyScrollLock(open);
 
     if (!open) return null;

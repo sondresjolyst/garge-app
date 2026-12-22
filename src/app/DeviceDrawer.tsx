@@ -21,6 +21,7 @@ import type { Photo } from '@/services/photoServiceFactory';
 import { toast } from '@sjolystinnovation/app-kit/toast';
 import ActivitiesSection from '@/components/ActivitiesSection';
 import type { UnifiedDevice } from './DeviceDashboard';
+import { useBackToClose } from '@/lib/useBackToClose';
 import { Toggle } from '@sjolystinnovation/app-kit/ui';
 
 const TimeSeriesChart = dynamic(() => import('@/components/TimeSeriesChart'), { ssr: false });
@@ -501,6 +502,8 @@ const DeviceDrawer: React.FC<DeviceDrawerProps> = ({ device, onClose, onRename, 
         setVisible(false);
         setTimeout(onClose, 280);
     }, [onClose]);
+
+    useBackToClose(true, handleClose);
 
     useEffect(() => {
         const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') handleClose(); };

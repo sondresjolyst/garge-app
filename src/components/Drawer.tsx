@@ -2,15 +2,16 @@
 
 import React from 'react';
 import { useEscapeKey } from '@/lib/useEscapeKey';
+import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 export interface DrawerProps {
     /** Whether the drawer is mounted. When false, nothing is rendered. */
     open: boolean;
-    /** Called on backdrop click and Escape (unless `closable` is false). */
+    /** Called on backdrop click, Escape and the back gesture (unless `closable` is false). */
     onClose: () => void;
     children: React.ReactNode;
-    /** Guards backdrop-click and Escape — e.g. set to false while submitting. Defaults to true. */
+    /** Guards backdrop-click, Escape and back, for example while submitting. Defaults to true. */
     closable?: boolean;
     /** Maps to aria-labelledby on the dialog. */
     labelledBy?: string;
@@ -42,6 +43,7 @@ const Drawer: React.FC<DrawerProps> = ({
     panelClassName = '',
 }) => {
     useEscapeKey(open && closable, onClose);
+    useBackToClose(open, onClose, closable);
     useBodyScrollLock(open);
 
     if (!open) return null;
