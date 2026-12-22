@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import ZoomLock from '@/components/ZoomLock';
@@ -12,7 +12,20 @@ function gesture(type: string) {
     return event;
 }
 
+function setTouchPoints(points: number) {
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: points, configurable: true });
+}
+
 describe('ZoomLock', () => {
+    beforeEach(() => setTouchPoints(5));
+
+    it('leaves trackpad pinch alone on a desktop without touch', () => {
+        setTouchPoints(0);
+        render(<ZoomLock />);
+
+        expect(gesture('gesturestart').defaultPrevented).toBe(false);
+    });
+
     it('cancels the iOS pinch gesture', () => {
         render(<ZoomLock />);
 
