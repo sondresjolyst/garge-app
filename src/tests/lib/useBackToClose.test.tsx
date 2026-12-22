@@ -63,6 +63,8 @@ describe('useBackToClose', () => {
         const first = renderHook(({ open }) => useBackToClose(open, vi.fn()), { initialProps: { open: true } });
         const done = popped();
         first.rerender({ open: false });
+        // Our step back has started but not landed.
+        await Promise.resolve();
         const onClose = vi.fn();
         renderHook(() => useBackToClose(true, onClose));
         await done;
@@ -83,14 +85,69 @@ describe('useBackToClose', () => {
         await waitFor(() => expect(overlayState()).toBeDefined());
     });
 
-    it('does not step back after a link moved on', () => {
-        const back = vi.spyOn(window.history, 'back');
+    it('steps back once over a parent and child closed together', async () => {
+        const go = vi.spyOn(window.history, 'go');
+        const parent = renderHook(() => useBackToClose(true, vi.fn()));
+        const child = renderHook(() => useBackToClose(true, vi.fn()));
+
+        const done = popped();
+        child.unmount();
+        parent.unmount();
+        await done;
+
+        expect(go).toHaveBeenCalledTimes(1);
+        expect(go).toHaveBeenCalledWith(-2);
+        expect(overlayState()).toBeUndefined();
+        go.mockRestore();
+    });
+
+    it('does not undo a link that also closes the overlay', async () => {
+        const go = vi.spyOn(window.history, 'go');
+        const link = document.createElement('a');
+        link.href = '/shop';
+        link.addEventListener('click', event => event.preventDefault());
+        document.body.appendChild(link);
+        const { unmount } = renderHook(() => useBackToClose(true, vi.fn()));
+        link.addEventListener('click', () => unmount());
+
+        link.click();
+        await Promise.resolve();
+
+        expect(go).not.toHaveBeenCalled();
+        go.mockRestore();
+        link.remove();
+    });
+
+    it('steps over an entry left behind by a closed overlay', async () => {
+        const link = document.createElement('a');
+        link.href = '/shop';
+        link.addEventListener('click', event => event.preventDefault());
+        document.body.appendChild(link);
+        const { unmount } = renderHook(() => useBackToClose(true, vi.fn()));
+        link.addEventListener('click', () => unmount());
+        link.click();
+        window.history.pushState({ page: 'shop' }, '');
+        await Promise.resolve();
+        link.remove();
+        const go = vi.spyOn(window.history, 'go');
+
+        await goBack();
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(go).toHaveBeenCalledWith(-1);
+        expect(overlayState()).toBeUndefined();
+        go.mockRestore();
+    });
+
+    it('does not step back after a link moved on', async () => {
+        const go = vi.spyOn(window.history, 'go');
         const { unmount } = renderHook(() => useBackToClose(true, vi.fn()));
         window.history.pushState({ page: 'next' }, '');
 
         unmount();
+        await Promise.resolve();
 
-        expect(back).not.toHaveBeenCalled();
-        back.mockRestore();
+        expect(go).not.toHaveBeenCalled();
+        go.mockRestore();
     });
 });
