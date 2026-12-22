@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.1](https://github.com/sondresjolyst/garge-app/compare/v1.31.0...v1.31.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* turn off pinch, double-tap and input focus zoom on phones and tablets ([#724](https://github.com/sondresjolyst/garge-app/issues/724)) ([d709ff5](https://github.com/sondresjolyst/garge-app/commit/d709ff56974935f87cd01e414d0c9452d6447ade)), closes [#723](https://github.com/sondresjolyst/garge-app/issues/723)
+
 ## [1.31.0](https://github.com/sondresjolyst/garge-app/compare/v1.30.0...v1.31.0) (2026-12-22)
 
 
