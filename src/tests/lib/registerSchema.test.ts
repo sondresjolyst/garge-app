@@ -37,22 +37,23 @@ describe('registerSchema', () => {
         expect(registerSchema.safeParse({ ...valid, userName: 'a'.repeat(64) }).success).toBe(true)
     })
 
-    it('allows only the username characters Identity allows', () => {
-        expect(registerSchema.safeParse({ ...valid, userName: 'ada.love-lace_1@x+y' }).success).toBe(true)
-        for (const userName of ['ada love', 'åse', 'ada!']) {
+    it('allows only the username characters AppKit.Auth allows', () => {
+        expect(registerSchema.safeParse({ ...valid, userName: 'ada.love-lace_1+y' }).success).toBe(true)
+        for (const userName of ['ada love', 'åse', 'ada!', 'ada@garge', '@ada']) {
             const result = registerSchema.safeParse({ ...valid, userName })
             expect(result.success, `expected "${userName}" to fail`).toBe(false)
             if (!result.success) {
-                expect(zodFieldErrors(result.error, { all: true }).userName).toContain('Username can only use letters A-Z, digits and - . _ @ +.')
+                expect(zodFieldErrors(result.error, { all: true }).userName).toContain('Username can only use letters A-Z, digits and - . _ +.')
             }
         }
     })
 
-    it('rejects an email over 254 characters', () => {
-        const result = registerSchema.safeParse({ ...valid, email: `${'a'.repeat(250)}@x.no` })
+    it('rejects an email over 200 characters and accepts one of 200', () => {
+        expect(registerSchema.safeParse({ ...valid, email: `${'a'.repeat(195)}@x.no` }).success).toBe(true)
+        const result = registerSchema.safeParse({ ...valid, email: `${'a'.repeat(196)}@x.no` })
         expect(result.success).toBe(false)
         if (!result.success) {
-            expect(zodFieldErrors(result.error, { all: true }).email).toContain('Email must be at most 254 characters long.')
+            expect(zodFieldErrors(result.error, { all: true }).email).toContain('Email must be at most 200 characters long.')
         }
     })
 
@@ -60,17 +61,17 @@ describe('registerSchema', () => {
         const result = registerSchema.safeParse({ ...valid, email: 'not-an-email' })
         expect(result.success).toBe(false)
         if (!result.success) {
-            expect(zodFieldErrors(result.error, { all: true }).email).toContain('Please enter a valid email.')
+            expect(zodFieldErrors(result.error, { all: true }).email).toContain('Enter a valid email.')
         }
     })
 
     it('enforces every password rule', () => {
         const cases: Array<[string, string]> = [
-            ['Sh1!aaa', 'Be at least 8 characters long.'],
-            ['nouppercase1!', 'Contain at least one uppercase letter (A-Z).'],
-            ['NOLOWERCASE1!', 'Contain at least one lowercase letter (a-z).'],
-            ['NoNumber!!', 'Contain at least one number (0-9).'],
-            [`Aa1${'a'.repeat(126)}`, 'Be at most 128 characters long.'],
+            ['Sh1!aaa', 'Use at least 8 characters.'],
+            ['nouppercase1!', 'Use at least one uppercase letter (A-Z).'],
+            ['NOLOWERCASE1!', 'Use at least one lowercase letter (a-z).'],
+            ['NoNumber!!', 'Use at least one number (0-9).'],
+            [`Aa1${'a'.repeat(126)}`, 'Use 128 characters or fewer.'],
         ]
         for (const [password, message] of cases) {
             const result = registerSchema.safeParse({ ...valid, password })

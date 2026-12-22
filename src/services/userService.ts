@@ -3,24 +3,8 @@ import publicClient from '@/services/publicClient';
 import { UserDTO } from '@/dto/UserDTO';
 import { getSession } from 'next-auth/react';
 import { formatApiError } from '@/lib/errorMessages';
-import { apiErrorCode, apiFieldErrors, createUserService } from '@sjolystinnovation/app-kit/api';
-import { zodFieldErrors } from '@sjolystinnovation/app-kit/validation';
-import { FieldValidationError } from '@/lib/errors';
-import { registerSchema } from '@/lib/validation/registerSchema';
-
-interface RegisterData extends LoginData {
-    firstName: string;
-    lastName: string;
-    userName: string;
-    confirmAge16Plus: boolean;
-    acceptTerms: boolean;
-    termsVersion: string;
-}
-
-interface LoginData {
-    email: string;
-    password: string;
-}
+import { createUserService, request, type SignUpRequest } from '@sjolystinnovation/app-kit/api';
+import { SIGN_UP_STATUS_TEXT } from '@/lib/signUpMessages';
 
 export interface DataRetention {
     optOut: boolean;
@@ -29,6 +13,19 @@ export interface DataRetention {
 
 // Password reset on AppKit.Auth's anonymous endpoints. A refusal keeps the API's field errors and code.
 const { requestPasswordReset, resetPassword } = createUserService(axiosInstance, publicClient);
+
+type Message = { message: string };
+
+// Sign-up on AppKit.Auth. Register is anonymous. Verify and resend act for the signed-in user.
+// A refusal keeps the API's field errors, codes and limits, and a failure without them has garge's text.
+const register = (data: SignUpRequest) =>
+    request(() => publicClient.post<Message>('/auth/register', data), 'Could not create the account. Try again.', SIGN_UP_STATUS_TEXT);
+
+const verifyEmail = (data: { code: string }) =>
+    request(() => axiosInstance.post<Message>('/auth/verify-email', data), 'Could not verify your email. Try again.', SIGN_UP_STATUS_TEXT);
+
+const resendVerification = () =>
+    request(() => axiosInstance.post<Message>('/auth/resend-verification'), 'Could not send a new code. Try again.', SIGN_UP_STATUS_TEXT);
 
 const UserService = {
     async getUserProfile(): Promise<UserDTO> {
@@ -50,42 +47,11 @@ const UserService = {
         }
     },
 
-    async register(data: RegisterData): Promise<{ message: string }> {
-        const result = registerSchema.safeParse(data);
+    register,
 
-        if (!result.success) {
-            throw new FieldValidationError(zodFieldErrors(result.error, { all: true }));
-        }
+    verifyEmail,
 
-        try {
-            const response = await axiosInstance.post<{ message: string }>('/auth/register', data);
-            return response.data;
-        } catch (error: unknown) {
-            const fieldErrors = apiFieldErrors(error);
-            if (fieldErrors) throw new FieldValidationError(fieldErrors);
-            // A refusal such as termsChanged keeps the API's code for apiErrorCode.
-            const errorCode = apiErrorCode(error);
-            throw Object.assign(new Error(formatApiError(error, 'Failed to register')), errorCode ? { errorCode } : {});
-        }
-    },
-
-    async resendEmailConfirmation(email: string): Promise<{ message: string }> {
-        try {
-            const response = await axiosInstance.post<{ message: string }>('/auth/resend-email-verification', { email });
-            return response.data;
-        } catch (error: unknown) {
-            throw new Error(formatApiError(error, 'Failed to resend email confirmation'));
-        }
-    },
-
-    async confirmEmail(email: string, code: string): Promise<{ message: string }> {
-        try {
-            const response = await axiosInstance.post<{ message: string }>('/auth/verify-email', { email, code });
-            return response.data;
-        } catch (error: unknown) {
-            throw new Error(formatApiError(error, 'Failed to confirm email'));
-        }
-    },
+    resendVerification,
 
     requestPasswordReset,
 

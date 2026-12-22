@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import UserService from '@/services/userService';
 import { UserDTO } from '@/dto/UserDTO';
@@ -23,9 +24,12 @@ import InlineEditField from '@/components/InlineEditField';
 import { Alert, Toggle } from '@sjolystinnovation/app-kit/ui';
 import { toast } from '@sjolystinnovation/app-kit/toast';
 import Link from 'next/link';
+import { apiErrorCode } from '@sjolystinnovation/app-kit/api';
+import { RESEND_ERROR_TEXT, VERIFY_ERROR_TEXT, emailVerificationErrorText } from '@/lib/signUpMessages';
 
-const Profile: React.FC = () => {
+const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
     const { status } = useSession();
+    const router = useRouter();
 
     const [user, setUser] = useState<UserDTO | null>(null);
     const [priceZone, setPriceZone] = useState<string>('NO2');
@@ -35,7 +39,8 @@ const Profile: React.FC = () => {
     // Derived rather than stored: the resend button is disabled exactly while
     // the countdown is running.
     const isButtonDisabled = countdown > 0;
-    const [verificationCode, setVerificationCode] = useState('');
+    const [verificationCode, setVerificationCode] = useState(initialCode);
+    const [verifying, setVerifying] = useState(false);
     const [sensorCount, setSensorCount] = useState<number | null>(null);
     const [socketCount, setSocketCount] = useState<number | null>(null);
     const [claimCode, setClaimCode] = useState('');
@@ -90,6 +95,11 @@ const Profile: React.FC = () => {
         SensorService.getAllSensors().then(s => setSensorCount(s.length)).catch(() => setSensorCount(0));
         SwitchService.getAllSwitches().then(s => setSocketCount(s.length)).catch(() => setSocketCount(0));
     }, []);
+
+    // The code from the link is in the input now, so a reload does not fill in the old code again.
+    useEffect(() => {
+        if (initialCode) router.replace('/profile');
+    }, [initialCode, router]);
 
     useEffect(() => {
         if (countdown <= 0) return;
@@ -165,12 +175,12 @@ const Profile: React.FC = () => {
     const handleResendConfirmation = async () => {
         if (!user) return;
         try {
-            const response = await UserService.resendEmailConfirmation(user.email);
-            setEmailMessage(response.message);
+            await UserService.resendVerification();
+            setEmailMessage('A new code is on its way to your email.');
             setEmailError(false);
             setCountdown(60);
-        } catch {
-            setEmailMessage('Failed to resend email confirmation');
+        } catch (e: unknown) {
+            setEmailMessage(emailVerificationErrorText(e, RESEND_ERROR_TEXT, 'Could not send a new code. Try again.'));
             setEmailError(true);
         }
     };
@@ -254,15 +264,28 @@ const Profile: React.FC = () => {
     };
 
     const handleConfirmEmail = async () => {
-        if (!user) return;
+        const code = verificationCode.trim();
+        if (!user || verifying || !code) return;
+        setVerifying(true);
         try {
-            const response = await UserService.confirmEmail(user.email, verificationCode);
-            setEmailMessage(response.message);
-            setEmailError(false);
-            setUser({ ...user, emailConfirmed: true });
+            await UserService.verifyEmail({ code });
         } catch (e: unknown) {
-            setEmailMessage(e instanceof Error ? e.message : 'Failed to confirm email');
-            setEmailError(true);
+            // An email verified elsewhere shows as confirmed here too.
+            const alreadyVerified = apiErrorCode(e) === 'alreadyVerified';
+            if (alreadyVerified) setUser({ ...user, emailConfirmed: true });
+            setEmailMessage(emailVerificationErrorText(e, VERIFY_ERROR_TEXT, 'Could not verify your email. Try again.'));
+            setEmailError(!alreadyVerified);
+            setVerifying(false);
+            return;
+        }
+        // The API ends every session once the email is verified, so the user signs in again.
+        toast.success('Your email is verified. Sign in again to continue.');
+        try {
+            await signOut({ redirect: false });
+        } catch {
+            // The API has ended the session already, so the user goes on to sign in.
+        } finally {
+            router.replace('/login');
         }
     };
 
@@ -464,7 +487,7 @@ const Profile: React.FC = () => {
                                             placeholder="Verification code"
                                             className={inputClass}
                                         />
-                                        <button onClick={handleConfirmEmail} className="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap">
+                                        <button onClick={handleConfirmEmail} disabled={verifying || !verificationCode.trim()} className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap">
                                             Confirm
                                         </button>
                                     </div>
@@ -765,4 +788,16 @@ const Profile: React.FC = () => {
     );
 };
 
-export default Profile;
+// The emailed link carries the code, so the page opens with it filled in.
+const ProfileFromLink: React.FC = () => {
+    const params = useSearchParams();
+    return <Profile initialCode={params.get('code') ?? ''} />;
+};
+
+const ProfilePage: React.FC = () => (
+    <Suspense fallback={<LoadingDots height="h-64" />}>
+        <ProfileFromLink />
+    </Suspense>
+);
+
+export default ProfilePage;
