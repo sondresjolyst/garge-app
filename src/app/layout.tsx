@@ -7,8 +7,8 @@ import Footer from './footer';
 import SessionProviderWrapper from './SessionProviderWrapper';
 import CookieBanner from '@/components/CookieBanner';
 import InstallPrompt from '@/components/InstallPrompt';
-import StandaloneZoomLock from '@/components/StandaloneZoomLock';
-import type { Metadata } from "next";
+import ZoomLock from '@/components/ZoomLock';
+import type { Metadata, Viewport } from "next";
 import Script from 'next/script';
 import { Toaster } from 'sonner';
 import { JetBrains_Mono } from 'next/font/google';
@@ -23,6 +23,14 @@ export const metadata: Metadata = {
     description: 'Smart garage system',
     manifest: '/manifest.json',
 }
+
+// Zoom is off on phones and tablets. maximum-scale=1 also stops iOS zooming in on a focused input.
+export const viewport: Viewport = {
+    width: 'device-width',
+    initialScale: 1,
+    maximumScale: 1,
+    userScalable: false,
+};
 
 export default async function Layout({
     children,
@@ -46,7 +54,7 @@ export default async function Layout({
                     </div>
                     <CookieBanner />
                     <InstallPrompt />
-                    <StandaloneZoomLock />
+                    <ZoomLock />
                     <Toaster position="bottom-center" theme="dark" richColors />
                 </SessionProviderWrapper>
             </body>
