@@ -10,7 +10,6 @@ import UserService from '@/services/userService'
 import { resetTestMocks } from '@sjolystinnovation/app-kit/testing'
 import { apiErrorCode, apiFieldErrors } from '@sjolystinnovation/app-kit/api'
 import { axiosSpies, resetAxiosSpies } from '@/tests/axiosMock'
-import { FieldValidationError } from '@/lib/errors'
 import { AxiosError, AxiosHeaders } from 'axios'
 
 const validRegistration = {
@@ -19,9 +18,10 @@ const validRegistration = {
     userName: 'ada',
     email: 'ada@example.com',
     password: 'Sup3r!secret',
-    confirmAge16Plus: true,
-    acceptTerms: true,
+    ageConfirmed: true,
+    termsAccepted: true,
     termsVersion: 'v1',
+    locale: 'en',
 }
 
 beforeEach(() => {
@@ -90,66 +90,74 @@ describe('UserService password reset', () => {
 })
 
 describe('UserService.register', () => {
-    it('throws a FieldValidationError with per-field messages on client-side validation failure', async () => {
-        const promise = UserService.register({ ...validRegistration, email: 'bad', password: 'weak' })
-        await expect(promise).rejects.toBeInstanceOf(FieldValidationError)
-        try {
-            await UserService.register({ ...validRegistration, email: 'bad' })
-        } catch (e) {
-            expect(e).toBeInstanceOf(FieldValidationError)
-            if (e instanceof FieldValidationError) {
-                expect(e.fieldErrors.email).toContain('Please enter a valid email.')
-            }
-        }
+    it('posts the sign-up on the anonymous client, without the session', async () => {
+        publicSpies.post.mockResolvedValueOnce({ data: { message: 'Check your email.' } })
+
+        expect(await UserService.register(validRegistration)).toEqual({ message: 'Check your email.' })
+        expect(publicSpies.post).toHaveBeenCalledWith('/auth/register', validRegistration)
         expect(axiosSpies.post).not.toHaveBeenCalled()
     })
 
-    it('posts to /auth/register when validation passes', async () => {
-        axiosSpies.post.mockResolvedValueOnce({ data: { message: 'ok' } })
-        const result = await UserService.register(validRegistration)
-        expect(axiosSpies.post).toHaveBeenCalledWith('/auth/register', validRegistration)
-        expect(result).toEqual({ message: 'ok' })
-    })
+    it('keeps the field errors with their codes and limits', async () => {
+        publicSpies.post.mockRejectedValueOnce(refusedWith(400, {
+            title: 'One or more validation errors occurred.',
+            errors: { UserName: ['Too long.'], TermsAccepted: ['Accept the terms.'] },
+            codes: { UserName: ['tooLong'], TermsAccepted: ['termsNotAccepted'] },
+            limits: { UserName: 64 },
+        }))
 
-    it('maps server-side validation errors into a FieldValidationError', async () => {
-        const axiosErr = new AxiosError('Bad Request')
-        axiosErr.response = {
-            data: { errors: { Email: ['Email already taken.'] } },
-            status: 400,
-            statusText: 'Bad Request',
-            headers: {},
-            config: { headers: {} } as never,
-        }
-        axiosSpies.post.mockRejectedValueOnce(axiosErr)
-        try {
-            await UserService.register(validRegistration)
-            throw new Error('should have thrown')
-        } catch (e) {
-            expect(e).toBeInstanceOf(FieldValidationError)
-            if (e instanceof FieldValidationError) {
-                expect(e.fieldErrors.email).toContain('Email already taken.')
-            }
-        }
+        const error = await UserService.register(validRegistration).catch((e: unknown) => e)
+
+        expect((error as { fieldErrorDetails?: unknown }).fieldErrorDetails).toEqual({
+            userName: [{ message: 'Too long.', code: 'tooLong', limit: 64 }],
+            termsAccepted: [{ message: 'Accept the terms.', code: 'termsNotAccepted' }],
+        })
     })
 
     it('keeps the termsChanged code of a refused registration', async () => {
-        axiosSpies.post.mockRejectedValueOnce(refusedWith(409, {
+        publicSpies.post.mockRejectedValueOnce(refusedWith(409, {
             code: 'termsChanged', message: 'The terms have changed. Read the new terms and accept them again.',
         }))
 
         const error = await UserService.register(validRegistration).catch((e: unknown) => e)
 
-        expect(error).not.toBeInstanceOf(FieldValidationError)
+        expect(apiFieldErrors(error)).toBeNull()
         expect(apiErrorCode(error)).toBe('termsChanged')
     })
 
     it('gives no code for a refusal without one', async () => {
-        axiosSpies.post.mockRejectedValueOnce(refusedWith(500, {}))
+        publicSpies.post.mockRejectedValueOnce(refusedWith(500, {}))
 
         const error = await UserService.register(validRegistration).catch((e: unknown) => e)
 
         expect(error).toBeInstanceOf(Error)
         expect(apiErrorCode(error)).toBeUndefined()
+    })
+})
+
+describe('UserService email verification', () => {
+    it('sends only the code, for the signed-in user', async () => {
+        axiosSpies.post.mockResolvedValueOnce({ data: { message: 'Email verified.' } })
+
+        expect(await UserService.verifyEmail({ code: 'AB12CD' })).toEqual({ message: 'Email verified.' })
+        expect(axiosSpies.post).toHaveBeenCalledWith('/auth/verify-email', { code: 'AB12CD' })
+        expect(publicSpies.post).not.toHaveBeenCalled()
+    })
+
+    it('asks for a new code without a body, for the signed-in user', async () => {
+        axiosSpies.post.mockResolvedValueOnce({ data: { message: 'Code sent.' } })
+
+        expect(await UserService.resendVerification()).toEqual({ message: 'Code sent.' })
+        expect(axiosSpies.post).toHaveBeenCalledWith('/auth/resend-verification')
+        expect(publicSpies.post).not.toHaveBeenCalled()
+    })
+
+    it('keeps the code of a refused verification', async () => {
+        axiosSpies.post.mockRejectedValueOnce(refusedWith(400, { message: 'Invalid code.', code: 'invalidCode' }))
+
+        const error = await UserService.verifyEmail({ code: 'WRONG1' }).catch((e: unknown) => e)
+
+        expect(apiErrorCode(error)).toBe('invalidCode')
     })
 })
 

@@ -60,7 +60,7 @@ describe('registerSchema', () => {
         const result = registerSchema.safeParse({ ...valid, email: 'not-an-email' })
         expect(result.success).toBe(false)
         if (!result.success) {
-            expect(zodFieldErrors(result.error, { all: true }).email).toContain('Please enter a valid email.')
+            expect(zodFieldErrors(result.error, { all: true }).email).toContain('Enter a valid email.')
         }
     })
 

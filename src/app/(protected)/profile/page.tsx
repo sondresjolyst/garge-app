@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useState, useSyncExternalStore } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import UserService from '@/services/userService';
 import { UserDTO } from '@/dto/UserDTO';
@@ -23,9 +24,11 @@ import InlineEditField from '@/components/InlineEditField';
 import { Alert, Toggle } from '@sjolystinnovation/app-kit/ui';
 import { toast } from '@sjolystinnovation/app-kit/toast';
 import Link from 'next/link';
+import { emailVerificationErrorText } from '@/lib/signUpMessages';
 
-const Profile: React.FC = () => {
+const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
     const { status } = useSession();
+    const router = useRouter();
 
     const [user, setUser] = useState<UserDTO | null>(null);
     const [priceZone, setPriceZone] = useState<string>('NO2');
@@ -35,7 +38,8 @@ const Profile: React.FC = () => {
     // Derived rather than stored: the resend button is disabled exactly while
     // the countdown is running.
     const isButtonDisabled = countdown > 0;
-    const [verificationCode, setVerificationCode] = useState('');
+    const [verificationCode, setVerificationCode] = useState(initialCode);
+    const [verifying, setVerifying] = useState(false);
     const [sensorCount, setSensorCount] = useState<number | null>(null);
     const [socketCount, setSocketCount] = useState<number | null>(null);
     const [claimCode, setClaimCode] = useState('');
@@ -165,12 +169,12 @@ const Profile: React.FC = () => {
     const handleResendConfirmation = async () => {
         if (!user) return;
         try {
-            const response = await UserService.resendEmailConfirmation(user.email);
+            const response = await UserService.resendVerification();
             setEmailMessage(response.message);
             setEmailError(false);
             setCountdown(60);
-        } catch {
-            setEmailMessage('Failed to resend email confirmation');
+        } catch (e: unknown) {
+            setEmailMessage(emailVerificationErrorText(e, 'Could not send a new code. Try again.'));
             setEmailError(true);
         }
     };
@@ -254,16 +258,20 @@ const Profile: React.FC = () => {
     };
 
     const handleConfirmEmail = async () => {
-        if (!user) return;
+        if (!user || verifying) return;
+        setVerifying(true);
         try {
-            const response = await UserService.confirmEmail(user.email, verificationCode);
-            setEmailMessage(response.message);
-            setEmailError(false);
-            setUser({ ...user, emailConfirmed: true });
+            await UserService.verifyEmail({ code: verificationCode.trim() });
         } catch (e: unknown) {
-            setEmailMessage(e instanceof Error ? e.message : 'Failed to confirm email');
+            setEmailMessage(emailVerificationErrorText(e, 'Could not verify your email. Try again.'));
             setEmailError(true);
+            setVerifying(false);
+            return;
         }
+        // The API ends every session once the email is verified, so the user signs in again.
+        toast.success('Your email is verified. Sign in again to continue.');
+        await signOut({ redirect: false });
+        router.replace('/login');
     };
 
     const handleClaimDevice = async () => {
@@ -464,7 +472,7 @@ const Profile: React.FC = () => {
                                             placeholder="Verification code"
                                             className={inputClass}
                                         />
-                                        <button onClick={handleConfirmEmail} className="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap">
+                                        <button onClick={handleConfirmEmail} disabled={verifying} className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap">
                                             Confirm
                                         </button>
                                     </div>
@@ -765,4 +773,16 @@ const Profile: React.FC = () => {
     );
 };
 
-export default Profile;
+// The emailed link carries the code, so the page opens with it filled in.
+const ProfileFromLink: React.FC = () => {
+    const params = useSearchParams();
+    return <Profile initialCode={params.get('code') ?? ''} />;
+};
+
+const ProfilePage: React.FC = () => (
+    <Suspense fallback={<LoadingDots height="h-64" />}>
+        <ProfileFromLink />
+    </Suspense>
+);
+
+export default ProfilePage;

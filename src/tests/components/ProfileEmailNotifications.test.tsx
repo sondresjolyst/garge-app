@@ -8,6 +8,7 @@ const { useFeature, getUserProfile, updatePreferences } = vi.hoisted(() => ({
     updatePreferences: vi.fn(() => Promise.resolve({})),
 }))
 
+vi.mock('next/navigation', async () => (await import('@sjolystinnovation/app-kit/testing')).nextNavigationMock())
 vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit/testing')).nextAuthMock())
 vi.mock('@/services/userService', () => ({
     default: {

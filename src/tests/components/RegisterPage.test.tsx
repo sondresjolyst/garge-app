@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { auth, makeSession, navigation, resetTestMocks, setSession } from '@sjolystinnovation/app-kit/testing'
 import { SESSION_ERRORS } from '@sjolystinnovation/app-kit/session'
-import { FieldValidationError } from '@/lib/errors'
+import { refusal } from '@/tests/signUpRefusal'
 
 const { register, getTermsVersion } = vi.hoisted(() => ({
     register: vi.fn(),
@@ -143,7 +143,7 @@ describe('Register — live client-side validation', () => {
         fireEvent.change(email, { target: { value: 'nope' } })
         fireEvent.blur(email)
         await waitFor(() =>
-            expect(screen.getByText('Please enter a valid email.')).toBeInTheDocument()
+            expect(screen.getByText('Enter a valid email.')).toBeInTheDocument()
         )
     })
 })
@@ -162,66 +162,86 @@ async function fillValidForm() {
 }
 
 describe('Register — typed error surfacing on submit', () => {
-    it('renders per-field errors from a FieldValidationError, not a raw JSON string', async () => {
-        register.mockRejectedValueOnce(
-            new FieldValidationError({
-                email: ['Email already taken.'],
-                userName: ['Username already taken.'],
-            })
-        )
+    it('shows the API field errors in garge text under their inputs, with the limit', async () => {
+        register.mockRejectedValueOnce(await refusal(400, {
+            errors: { UserName: ['The API text.'], Email: ['The API text.'] },
+            codes: { UserName: ['tooLong'], Email: ['invalidEmail'] },
+            limits: { UserName: 64 },
+        }))
         render(<Register />)
         await fillValidForm()
 
         fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-        await waitFor(() => expect(register).toHaveBeenCalledTimes(1))
-
-        // Field-level messages render under their inputs.
-        await waitFor(() => {
-            expect(screen.getByText('Email already taken.')).toBeInTheDocument()
-            expect(screen.getByText('Username already taken.')).toBeInTheDocument()
-        })
-
-        // The error must not have leaked as a serialized object/JSON anywhere.
-        expect(screen.queryByText(/fieldErrors/i)).not.toBeInTheDocument()
-        expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument()
-        expect(screen.queryByText(/\{.*email.*\}/)).not.toBeInTheDocument()
-
-        // signIn is not attempted when registration fails.
+        expect(await screen.findByText('Use 64 characters or fewer.')).toBeInTheDocument()
+        expect(screen.getByText('Enter a valid email.')).toBeInTheDocument()
+        expect(screen.queryByText('The API text.')).not.toBeInTheDocument()
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
         expect(auth.signIn).not.toHaveBeenCalled()
     })
 
+    it('checks the form before it sends anything', async () => {
+        render(<Register />)
+        await fillValidForm()
+        fireEvent.change(screen.getByPlaceholderText('username'), { target: { value: 'ab' } })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+        expect(await screen.findByText('Username must be at least 3 characters long.')).toBeInTheDocument()
+        expect(register).not.toHaveBeenCalled()
+    })
+
     it.each([
-        ['termsVersion', 'The terms version is required.'],
-        ['acceptTerms', 'You must accept the terms.'],
-        ['confirmAge16Plus', 'You must be 16 or older.'],
-        ['somethingNew', 'Something new is wrong.'],
-    ])('shows a field error for %s, which has no input, in the alert', async (field, message) => {
-        register.mockRejectedValueOnce(new FieldValidationError({ email: ['Email already taken.'], [field]: [message] }))
+        ['TermsVersion', 'required', 'The terms did not load correctly. Reload the page and try again.'],
+        ['TermsAccepted', 'termsNotAccepted', 'Accept the terms to create an account.'],
+        ['AgeConfirmed', 'ageNotConfirmed', 'Confirm that you are 16 or older.'],
+        ['Locale', 'tooLong', 'Something went wrong with the form. Reload the page and try again.'],
+        ['SomethingNew', 'somethingNew', 'Something new is wrong.'],
+    ])('shows a field error for %s, which has no input, in the alert', async (field, code, text) => {
+        register.mockRejectedValueOnce(await refusal(400, {
+            errors: { Email: ['x'], [field]: ['Something new is wrong.'] },
+            codes: { Email: ['invalidEmail'], [field]: [code] },
+            limits: { Locale: 10 },
+        }))
         render(<Register />)
         await fillValidForm()
 
         fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-        expect(await screen.findByText(message)).toBeInTheDocument()
-        expect(screen.getByText('Email already taken.')).toBeInTheDocument()
+        expect(await screen.findByRole('alert')).toHaveTextContent(text)
+        expect(screen.getByRole('alert')).not.toHaveTextContent('Enter a valid email.')
+        expect(screen.getByText('Enter a valid email.')).toBeInTheDocument()
     })
 
     it('clears the alert when every field error has its own input', async () => {
         register
-            .mockRejectedValueOnce(new FieldValidationError({ acceptTerms: ['You must accept the terms.'] }))
-            .mockRejectedValueOnce(new FieldValidationError({ email: ['Email already taken.'] }))
+            .mockRejectedValueOnce(await refusal(400, { errors: { TermsAccepted: ['x'] }, codes: { TermsAccepted: ['termsNotAccepted'] } }))
+            .mockRejectedValueOnce(await refusal(400, { errors: { UserName: ['x'] }, codes: { UserName: ['userNameTaken'] } }))
         render(<Register />)
         await fillValidForm()
         fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-        expect(await screen.findByText('You must accept the terms.')).toBeInTheDocument()
+        expect(await screen.findByText('Accept the terms to create an account.')).toBeInTheDocument()
 
         fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-        expect(await screen.findByText('Email already taken.')).toBeInTheDocument()
-        expect(screen.queryByText('You must accept the terms.')).not.toBeInTheDocument()
+        expect(await screen.findByText('This username is taken. Choose another one.')).toBeInTheDocument()
+        expect(screen.queryByText('Accept the terms to create an account.')).not.toBeInTheDocument()
     })
 
-    it('shows a generic alert message when a plain Error is thrown', async () => {
+    it.each([
+        ['tooManyRequests', 429, 'Too many attempts. Wait a few minutes and try again.'],
+        ['signUpRefused', 400, 'We could not create the account. Check your details and try again.'],
+    ])('shows garge text for %s in the alert', async (code, status, text) => {
+        register.mockRejectedValueOnce(await refusal(status, { message: 'The API text.', code }))
+        render(<Register />)
+        await fillValidForm()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(text)
+        expect(auth.signIn).not.toHaveBeenCalled()
+    })
+
+    it('shows the message of a failure without a code', async () => {
         register.mockRejectedValueOnce(new Error('Service unavailable'))
         render(<Register />)
         await fillValidForm()
@@ -334,12 +354,9 @@ describe('Register — typed error surfacing on submit', () => {
 })
 
 describe('Register terms version', () => {
-    const termsChanged = () => Object.assign(
-        new Error('The terms have changed. Read the new terms and accept them again.'),
-        { errorCode: 'termsChanged' },
-    )
+    const termsChanged = () => refusal(409, { message: 'The API text.', code: 'termsChanged' })
 
-    it('sends the version of the current terms page', async () => {
+    it('sends the consents, the version of the current terms page and the locale', async () => {
         register.mockResolvedValueOnce({ message: 'ok' })
         auth.signIn.mockResolvedValueOnce({ ok: true })
         render(<Register />)
@@ -347,10 +364,17 @@ describe('Register terms version', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
-        await waitFor(() => expect(register).toHaveBeenCalledWith(expect.objectContaining({
-            acceptTerms: true,
+        await waitFor(() => expect(register).toHaveBeenCalledWith({
+            userName: 'ada',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            email: 'ada@example.com',
+            password: 'Sup3r!secret',
+            ageConfirmed: true,
+            termsAccepted: true,
             termsVersion: CURRENT_VERSION,
-        })))
+            locale: 'en',
+        }))
     })
 
     it('keeps the submit disabled with a reason until the version has loaded', async () => {
@@ -386,7 +410,7 @@ describe('Register terms version', () => {
     })
 
     it('on termsChanged unticks the terms, says so and sends the new version next time', async () => {
-        register.mockRejectedValueOnce(termsChanged()).mockResolvedValueOnce({ message: 'ok' })
+        register.mockRejectedValueOnce(await termsChanged()).mockResolvedValueOnce({ message: 'ok' })
         auth.signIn.mockResolvedValueOnce({ ok: true })
         render(<Register />)
         await fillValidForm()

@@ -11,17 +11,16 @@ import Link from 'next/link';
 import { inputClass } from '@/components/TextInput';
 import { PasswordInput } from '@sjolystinnovation/app-kit/ui';
 import { Alert } from '@sjolystinnovation/app-kit/ui';
-import { FieldValidationError, type FieldErrors } from '@/lib/errors';
+import type { FieldErrors } from '@/lib/errors';
 import { registerSchema } from '@/lib/validation/registerSchema';
+import { SIGN_UP_ERROR_TEXT, signUpFieldErrors } from '@/lib/signUpMessages';
 import { zodFieldErrors } from '@sjolystinnovation/app-kit/validation';
-import { apiErrorCode } from '@sjolystinnovation/app-kit/api';
+import { apiErrorCode, errorText } from '@sjolystinnovation/app-kit/api';
 import { isTerminalSessionError } from '@sjolystinnovation/app-kit/session';
 import { refusedForCsrf, signInWithCredentials } from '@sjolystinnovation/app-kit/session/react';
 
 /** The fields that show their own errors under their input. */
 const FIELDS_WITH_INPUT = new Set(['userName', 'firstName', 'lastName', 'email', 'password']);
-
-const TERMS_CHANGED_MESSAGE = 'The terms have changed. Read the new terms and accept them again.';
 
 const Register: React.FC = () => {
     const [userName, setUserName] = useState('');
@@ -30,7 +29,7 @@ const Register: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [agreedToTerms, setAgreedToTerms] = useState(false);
-    const [confirmAge16Plus, setConfirmAge16Plus] = useState(false);
+    const [ageConfirmed, setAgeConfirmed] = useState(false);
     const [errors, setErrors] = useState<FieldErrors>({});
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [apiMessage, setApiMessage] = useState('');
@@ -104,18 +103,25 @@ const Register: React.FC = () => {
 
     const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!agreedToTerms || !confirmAge16Plus || termsVersion === null) return;
+        if (!agreedToTerms || !ageConfirmed || termsVersion === null) return;
+        const checked = registerSchema.safeParse(currentValues());
+        if (!checked.success) {
+            setErrors(zodFieldErrors(checked.error, { all: true }));
+            setApiMessage('');
+            return;
+        }
         setLoading(true);
         try {
             await AuthService.register({
                 userName, firstName, lastName, email, password,
-                confirmAge16Plus,
-                acceptTerms: agreedToTerms,
+                ageConfirmed,
+                termsAccepted: agreedToTerms,
                 termsVersion,
+                locale: 'en',
             });
             setErrors({});
             const result = await signInWithCredentials({ email, password });
-            // The account exists now, so a refused sign-in sends the user to sign in by hand.
+            // A refused sign-in sends the user to sign in by hand.
             if (result?.error || !result?.ok || refusedForCsrf(result.url)) {
                 router.push('/login');
                 return;
@@ -123,20 +129,19 @@ const Register: React.FC = () => {
             router.push('/profile');
             router.refresh();
         } catch (error: unknown) {
-            if (error instanceof FieldValidationError) {
-                setErrors(error.fieldErrors);
-                // A field without its own input, such as termsVersion or acceptTerms, shows in the alert instead.
-                const leftover = Object.entries(error.fieldErrors).find(([field, messages]) => !FIELDS_WITH_INPUT.has(field) && messages.length > 0);
-                setApiMessage(leftover ? leftover[1][0] : '');
-            } else if (apiErrorCode(error) === 'termsChanged') {
-                // The user has to read and accept the new terms, and the next submit sends their version.
-                setAgreedToTerms(false);
-                setApiMessage(TERMS_CHANGED_MESSAGE);
-                loadTermsVersion();
-            } else if (error instanceof Error) {
-                setApiMessage(error.message);
+            const fieldErrors = signUpFieldErrors(error);
+            if (Object.keys(fieldErrors).length > 0) {
+                setErrors(fieldErrors);
+                // A field without its own input, such as termsVersion or ageConfirmed, shows in the alert instead.
+                const leftover = Object.entries(fieldErrors).filter(([field]) => !FIELDS_WITH_INPUT.has(field)).flatMap(([, texts]) => texts);
+                setApiMessage([...new Set(leftover)].join(' '));
             } else {
-                setApiMessage('An unknown error occurred');
+                if (apiErrorCode(error) === 'termsChanged') {
+                    // The user has to read and accept the new terms, and the next submit sends their version.
+                    setAgreedToTerms(false);
+                    loadTermsVersion();
+                }
+                setApiMessage(errorText(error, SIGN_UP_ERROR_TEXT, 'Could not create the account. Try again.'));
             }
             setLoading(false);
         }
@@ -203,8 +208,8 @@ const Register: React.FC = () => {
                                 <label className="flex items-start gap-2.5 cursor-pointer">
                                     <input
                                         type="checkbox"
-                                        checked={confirmAge16Plus}
-                                        onChange={e => setConfirmAge16Plus(e.target.checked)}
+                                        checked={ageConfirmed}
+                                        onChange={e => setAgeConfirmed(e.target.checked)}
                                         className="mt-0.5 h-4 w-4 rounded border-gray-600 bg-gray-800 text-sky-500 focus:ring-sky-500 focus:ring-offset-gray-900 flex-shrink-0"
                                     />
                                     <span className="text-xs text-gray-400 leading-relaxed">
@@ -230,7 +235,7 @@ const Register: React.FC = () => {
                                 <button
                                     className="w-full py-2.5 bg-sky-600 hover:bg-sky-500 active:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-all text-sm"
                                     type="submit"
-                                    disabled={loading || !agreedToTerms || !confirmAge16Plus || termsVersion === null}
+                                    disabled={loading || !agreedToTerms || !ageConfirmed || termsVersion === null}
                                     aria-describedby={termsVersion === null ? 'register-terms-status' : undefined}
                                 >
                                     {loading ? 'Creating account…' : 'Create account'}

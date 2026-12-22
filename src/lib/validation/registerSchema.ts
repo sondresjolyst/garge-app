@@ -11,12 +11,8 @@ export const gargePasswordStrings = {
 
 export const gargePasswordSchema = passwordSchema(gargePasswordStrings).max(128, 'Be at most 128 characters long.');
 
-/**
- * Validation rules for the registration form. Shared between the user service
- * (server-bound submit) and the register page (live client-side feedback) so
- * the password rules stay in one place.
- */
-// The limits match garge-api's RegisterUserDto. The username characters are Identity's defaults.
+/** Validation rules for the registration form, for its live feedback and its submit check. */
+// The limits match the sign-up of AppKit.Auth. The username characters are Identity's defaults.
 export const registerSchema = z.object({
     firstName: z
         .string()
@@ -36,7 +32,7 @@ export const registerSchema = z.object({
         .trim(),
     email: z
         .string()
-        .email({ message: 'Please enter a valid email.' })
+        .email({ message: 'Enter a valid email.' })
         .max(254, { message: 'Email must be at most 254 characters long.' })
         .trim(),
     password: gargePasswordSchema,

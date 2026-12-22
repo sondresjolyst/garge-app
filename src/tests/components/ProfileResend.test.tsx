@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { makeSession, resetTestMocks, setSession } from '@sjolystinnovation/app-kit/testing'
+import { refusal } from '@/tests/signUpRefusal'
 
 // Locks two pieces of profile/page.tsx that the react-hooks refactor changed:
 // - `isButtonDisabled` is derived (`countdown > 0`) instead of a second state,
@@ -10,11 +11,11 @@ import { makeSession, resetTestMocks, setSession } from '@sjolystinnovation/app-
 //   'denied' warning must still appear
 
 const {
-    getUserProfile, resendEmailConfirmation, getDataRetention,
+    getUserProfile, resendVerification, getDataRetention,
     getAllSensors, getAllSwitches, isPushSupported, isPushSubscribed,
 } = vi.hoisted(() => ({
     getUserProfile: vi.fn(),
-    resendEmailConfirmation: vi.fn(),
+    resendVerification: vi.fn(),
     getDataRetention: vi.fn(),
     getAllSensors: vi.fn(),
     getAllSwitches: vi.fn(),
@@ -22,14 +23,15 @@ const {
     isPushSubscribed: vi.fn(),
 }))
 
+vi.mock('next/navigation', async () => (await import('@sjolystinnovation/app-kit/testing')).nextNavigationMock())
 vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit/testing')).nextAuthMock())
 vi.mock('@/services/userService', () => ({
     default: {
         getUserProfile: () => getUserProfile(),
-        resendEmailConfirmation: (...a: unknown[]) => resendEmailConfirmation(...a),
+        resendVerification: (...a: unknown[]) => resendVerification(...a),
         getDataRetention: (...a: unknown[]) => getDataRetention(...a),
         updatePreferences: vi.fn(() => Promise.resolve({})),
-        confirmEmail: vi.fn(),
+        verifyEmail: vi.fn(),
     },
 }))
 vi.mock('@/services/sensorService', () => ({ default: { getAllSensors: () => getAllSensors() } }))
@@ -86,19 +88,19 @@ describe('ProfilePage resend confirmation countdown', () => {
     })
 
     it('disables the button and shows the countdown after resending', async () => {
-        resendEmailConfirmation.mockResolvedValue({ message: 'Email sent' })
+        resendVerification.mockResolvedValue({ message: 'Email sent' })
         render(<ProfilePage />)
         await waitFor(() => expect(resendButton()).toBeInTheDocument())
 
         await act(async () => { fireEvent.click(resendButton()) })
 
-        expect(resendEmailConfirmation).toHaveBeenCalledWith('a@example.com')
+        expect(resendVerification).toHaveBeenCalledWith()
         await waitFor(() => expect(screen.getByText('60s')).toBeInTheDocument())
         expect(resendButton()).toBeDisabled()
     })
 
     it('leaves the button enabled when the resend fails', async () => {
-        resendEmailConfirmation.mockRejectedValue(new Error('nope'))
+        resendVerification.mockRejectedValue(new Error('nope'))
         render(<ProfilePage />)
         await waitFor(() => expect(resendButton()).toBeInTheDocument())
 
@@ -109,7 +111,7 @@ describe('ProfilePage resend confirmation countdown', () => {
     })
 
     it('counts down and re-enables the button when it reaches zero', async () => {
-        resendEmailConfirmation.mockResolvedValue({ message: 'Email sent' })
+        resendVerification.mockResolvedValue({ message: 'Email sent' })
         render(<ProfilePage />)
         // Let the profile load on real timers, then take over the clock.
         await waitFor(() => expect(resendButton()).toBeInTheDocument())
@@ -131,6 +133,43 @@ describe('ProfilePage resend confirmation countdown', () => {
         } finally {
             vi.useRealTimers()
         }
+    })
+})
+
+describe('ProfilePage resend refusals', () => {
+    it.each([
+        ['tooManyRequests', 429, 'You asked for a new code too often. Wait a few minutes and try again.'],
+        ['alreadyVerified', 409, 'Your email is already verified.'],
+        ['tooManyAttempts', 429, 'Too many wrong codes. Send a new code and try again.'],
+    ])('shows garge text for %s', async (code, status, text) => {
+        resendVerification.mockRejectedValue(await refusal(status, { message: 'The API text.', code }))
+        render(<ProfilePage />)
+        await waitFor(() => expect(resendButton()).toBeInTheDocument())
+
+        await act(async () => { fireEvent.click(resendButton()) })
+
+        expect(await screen.findByText(text)).toBeInTheDocument()
+        expect(screen.queryByText('The API text.')).not.toBeInTheDocument()
+    })
+
+    it('shows the API message for a refusal without a code', async () => {
+        resendVerification.mockRejectedValue(new Error('Service unavailable'))
+        render(<ProfilePage />)
+        await waitFor(() => expect(resendButton()).toBeInTheDocument())
+
+        await act(async () => { fireEvent.click(resendButton()) })
+
+        expect(await screen.findByText('Service unavailable')).toBeInTheDocument()
+    })
+
+    it('shows the API message when a new code is sent', async () => {
+        resendVerification.mockResolvedValue({ message: 'A new code is on its way.' })
+        render(<ProfilePage />)
+        await waitFor(() => expect(resendButton()).toBeInTheDocument())
+
+        await act(async () => { fireEvent.click(resendButton()) })
+
+        expect(await screen.findByText('A new code is on its way.')).toBeInTheDocument()
     })
 })
 
