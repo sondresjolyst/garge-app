@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.0](https://github.com/sondresjolyst/garge-app/compare/v1.31.1...v1.32.0) (2026-12-22)
+
+
+### Features
+
+* close drawers and dialogs with the phone back gesture ([#727](https://github.com/sondresjolyst/garge-app/issues/727)) ([d91bdfe](https://github.com/sondresjolyst/garge-app/commit/d91bdfef631a57b07c8b20769940f8e2a26a9634)), closes [#726](https://github.com/sondresjolyst/garge-app/issues/726)
+
 ## [1.31.1](https://github.com/sondresjolyst/garge-app/compare/v1.31.0...v1.31.1) (2026-12-22)
 
 
