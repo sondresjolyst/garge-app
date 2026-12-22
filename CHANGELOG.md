@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.31.0](https://github.com/sondresjolyst/garge-app/compare/v1.30.0...v1.31.0) (2026-12-22)
+
+
+### Features
+
+* **auth:** use the AppKit.Auth sign-up routes and error codes ([#721](https://github.com/sondresjolyst/garge-app/issues/721)) ([8bc6ec1](https://github.com/sondresjolyst/garge-app/commit/8bc6ec1814796e1be8dfc792c22b781a16e1821d))
+
 ## [1.30.0](https://github.com/sondresjolyst/garge-app/compare/v1.29.0...v1.30.0) (2026-12-21)
 
 
