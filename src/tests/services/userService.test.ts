@@ -161,6 +161,34 @@ describe('UserService email verification', () => {
     })
 })
 
+describe('UserService sign-up failures without a code', () => {
+    const offline = () => new AxiosError('Network Error', 'ERR_NETWORK')
+
+    it.each([
+        ['register', () => { publicSpies.post.mockRejectedValueOnce(offline()); return UserService.register(validRegistration) }],
+        ['verifyEmail', () => { axiosSpies.post.mockRejectedValueOnce(offline()); return UserService.verifyEmail({ code: 'AB12CD' }) }],
+        ['resendVerification', () => { axiosSpies.post.mockRejectedValueOnce(offline()); return UserService.resendVerification() }],
+    ])('%s says there is no connection', async (_name, call) => {
+        expect(((await call().catch((e: unknown) => e)) as Error).message).toBe('No connection. Try again.')
+    })
+
+    it.each([
+        ['verifyEmail', () => UserService.verifyEmail({ code: 'AB12CD' })],
+        ['resendVerification', () => UserService.resendVerification()],
+    ])('%s asks the user to sign in again on a 401 without a body', async (_name, call) => {
+        axiosSpies.post.mockRejectedValueOnce(refusedWith(401, ''))
+        expect(((await call().catch((e: unknown) => e)) as Error).message).toBe('Sign in again, then try again.')
+    })
+
+    it.each([
+        ['register', 'Could not create the account. Try again.', () => { publicSpies.post.mockRejectedValueOnce(refusedWith(500, '')); return UserService.register(validRegistration) }],
+        ['verifyEmail', 'Could not verify your email. Try again.', () => { axiosSpies.post.mockRejectedValueOnce(refusedWith(500, '')); return UserService.verifyEmail({ code: 'AB12CD' }) }],
+        ['resendVerification', 'Could not send a new code. Try again.', () => { axiosSpies.post.mockRejectedValueOnce(refusedWith(500, '')); return UserService.resendVerification() }],
+    ])('%s gives garge text for a failure with nothing to show', async (_name, text, call) => {
+        expect(((await call().catch((e: unknown) => e)) as Error).message).toBe(text)
+    })
+})
+
 describe('UserService.updatePreferences', () => {
     it('PUTs emailNotificationsEnabled with the price zone', async () => {
         axiosSpies.put.mockResolvedValueOnce({ data: {} })

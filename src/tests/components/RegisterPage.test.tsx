@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { auth, makeSession, navigation, resetTestMocks, setSession } from '@sjolystinnovation/app-kit/testing'
+import { auth, makeSession, navigation, resetTestMocks, setSession, toastSpies } from '@sjolystinnovation/app-kit/testing'
 import { SESSION_ERRORS } from '@sjolystinnovation/app-kit/session'
 import { refusal } from '@/tests/signUpRefusal'
 
@@ -11,6 +11,7 @@ const { register, getTermsVersion } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', async () => (await import('@sjolystinnovation/app-kit/testing')).nextNavigationMock())
 vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit/testing')).nextAuthMock())
+vi.mock('sonner', async () => (await import('@sjolystinnovation/app-kit/testing')).toastMock())
 vi.mock('@/services/userService', () => ({ default: { register } }))
 vi.mock('@/services/legalService', () => ({ getTermsVersion: () => getTermsVersion() }))
 
@@ -110,11 +111,11 @@ describe('Register — live client-side validation', () => {
 
         // Validation feedback from the shared registerSchema appears live.
         await waitFor(() =>
-            expect(screen.getByText('Be at least 8 characters long.')).toBeInTheDocument()
+            expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument()
         )
         // It surfaces every failing rule, not just the first.
-        expect(screen.getByText('Contain at least one number (0-9).')).toBeInTheDocument()
-        expect(screen.getByText('Contain at least one uppercase letter (A-Z).')).toBeInTheDocument()
+        expect(screen.getByText('Use at least one number (0-9).')).toBeInTheDocument()
+        expect(screen.getByText('Use at least one uppercase letter (A-Z).')).toBeInTheDocument()
 
         // No network call yet — this is pure client-side feedback.
         expect(register).not.toHaveBeenCalled()
@@ -127,13 +128,13 @@ describe('Register — live client-side validation', () => {
         fireEvent.change(password, { target: { value: 'short' } })
         fireEvent.blur(password)
         await waitFor(() =>
-            expect(screen.getByText('Be at least 8 characters long.')).toBeInTheDocument()
+            expect(screen.getByText('Use at least 8 characters.')).toBeInTheDocument()
         )
 
         // Once touched, onChange re-validates live.
         fireEvent.change(password, { target: { value: 'Sup3r!secret' } })
         await waitFor(() =>
-            expect(screen.queryByText('Be at least 8 characters long.')).not.toBeInTheDocument()
+            expect(screen.queryByText('Use at least 8 characters.')).not.toBeInTheDocument()
         )
     })
 
@@ -228,7 +229,7 @@ describe('Register — typed error surfacing on submit', () => {
     })
 
     it.each([
-        ['tooManyRequests', 429, 'Too many attempts. Wait a few minutes and try again.'],
+        ['tooManyRequests', 429, 'Too many attempts. Try again later.'],
         ['signUpRefused', 400, 'We could not create the account. Check your details and try again.'],
     ])('shows garge text for %s in the alert', async (code, status, text) => {
         register.mockRejectedValueOnce(await refusal(status, { message: 'The API text.', code }))
@@ -300,6 +301,9 @@ describe('Register — typed error surfacing on submit', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
 
         await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith('/login'))
+        // The API answers the same for an email that already has an account.
+        expect(toastSpies.info).toHaveBeenCalledWith('Check your email, then sign in.')
+        expect(toastSpies.info.mock.invocationCallOrder[0]).toBeLessThan(navigation.router.push.mock.invocationCallOrder[0])
         expect(auth.signIn).toHaveBeenCalledTimes(1)
         expect(navigation.router.push).toHaveBeenCalledTimes(1)
         expect(navigation.router.refresh).not.toHaveBeenCalled()

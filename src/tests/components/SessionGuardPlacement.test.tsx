@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
+vi.mock('next/navigation', async () => (await import('@sjolystinnovation/app-kit/testing')).nextNavigationMock())
 vi.mock('@/components/SessionGuard', () => ({ default: () => <p>session guard</p> }))
 vi.mock('@sjolystinnovation/app-kit/session/react', () => ({
     AppSessionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,

@@ -1,4 +1,4 @@
-import { errorText, fieldErrorTexts } from '@sjolystinnovation/app-kit/api';
+import { errorText, fieldErrorTexts, type StatusMessages } from '@sjolystinnovation/app-kit/api';
 import type { FieldErrors } from '@/lib/errors';
 
 /** Garge's text for each field error code of the sign-up. `{max}` becomes the field's limit. */
@@ -7,13 +7,13 @@ export const SIGN_UP_FIELD_TEXT = {
     invalidEmail: 'Enter a valid email.',
     tooLong: 'Use {max} characters or fewer.',
     tooShort: 'Use at least {max} characters.',
-    invalidUserName: 'Username can only use letters A-Z, digits and - . _ @ +.',
+    invalidUserName: 'Username can only use letters A-Z, digits and - . _ +.',
     userNameTaken: 'This username is taken. Choose another one.',
-    passwordTooShort: 'Be at least {max} characters long.',
-    passwordRequiresDigit: 'Contain at least one number (0-9).',
-    passwordRequiresLower: 'Contain at least one lowercase letter (a-z).',
-    passwordRequiresUpper: 'Contain at least one uppercase letter (A-Z).',
-    passwordRequiresNonAlphanumeric: 'Contain at least one symbol, such as ! or #.',
+    passwordTooShort: 'Use at least {max} characters.',
+    passwordRequiresDigit: 'Use at least one number (0-9).',
+    passwordRequiresLower: 'Use at least one lowercase letter (a-z).',
+    passwordRequiresUpper: 'Use at least one uppercase letter (A-Z).',
+    passwordRequiresNonAlphanumeric: 'Use at least one symbol, such as ! or #.',
     passwordRequiresUniqueChars: 'Use more different characters.',
     weakPassword: 'Choose a stronger password.',
     ageNotConfirmed: 'Confirm that you are 16 or older.',
@@ -29,23 +29,37 @@ const HIDDEN_FIELD_TEXT: Record<string, string> = {
 /** Garge's text for each sign-up refusal that is not about one field. */
 export const SIGN_UP_ERROR_TEXT = {
     termsChanged: 'The terms have changed. Read the new terms and accept them again.',
-    tooManyRequests: 'Too many attempts. Wait a few minutes and try again.',
+    tooManyRequests: 'Too many attempts. Try again later.',
     signUpRefused: 'We could not create the account. Check your details and try again.',
 };
 
-/** Garge's text for a code field error on email verification. */
-export const VERIFY_CODE_FIELD_TEXT = {
-    required: 'Enter the code from the email.',
-    tooLong: 'The code is too long. Check the email and try again.',
-    tooShort: 'The code is too short. Check the email and try again.',
+/** Garge's text for a failed call with no code of its own, by status. 0 is no answer at all. */
+export const SIGN_UP_STATUS_TEXT: StatusMessages = {
+    0: 'No connection. Try again.',
+    401: 'Sign in again, then try again.',
 };
 
-/** Garge's text for each refusal of email verification and of a new code. */
-export const EMAIL_VERIFICATION_ERROR_TEXT = {
+/** Garge's text for a code field error on email verification. */
+const VERIFY_CODE_FIELD_TEXT = {
+    required: 'Enter the code from the email.',
+};
+
+const TOO_MANY_ATTEMPTS = 'Too many wrong codes. Wait up to an hour for the code to expire, then send a new code.';
+
+/** Garge's text for each refusal of email verification. */
+export const VERIFY_ERROR_TEXT = {
     invalidCode: 'The code is wrong or has expired. Check the email or send a new code.',
     alreadyVerified: 'Your email is already verified.',
-    tooManyAttempts: 'Too many wrong codes. Send a new code and try again.',
-    tooManyRequests: 'You asked for a new code too often. Wait a few minutes and try again.',
+    tooManyAttempts: TOO_MANY_ATTEMPTS,
+    tooManyRequests: 'Too many attempts. Try again later.',
+    tryAgain: 'Something went wrong. Try again.',
+};
+
+/** Garge's text for each refusal of a new code. */
+export const RESEND_ERROR_TEXT = {
+    alreadyVerified: 'Your email is already verified.',
+    tooManyAttempts: TOO_MANY_ATTEMPTS,
+    tooManyRequests: 'Too many requests. Try again later.',
     tryAgain: 'Something went wrong. Try again.',
 };
 
@@ -59,8 +73,8 @@ export function signUpFieldErrors(error: unknown): FieldErrors {
 }
 
 /** The text for a failed verify or resend. Code field errors come first, then the refusal's code. */
-export function emailVerificationErrorText(error: unknown, fallback: string): string {
+export function emailVerificationErrorText(error: unknown, errors: object, fallback: string): string {
     const codeErrors = Object.values(fieldErrorTexts(error, VERIFY_CODE_FIELD_TEXT)).flat();
     if (codeErrors.length > 0) return codeErrors.join(' ');
-    return errorText(error, EMAIL_VERIFICATION_ERROR_TEXT, fallback);
+    return errorText(error, errors, fallback);
 }

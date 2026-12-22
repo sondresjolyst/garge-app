@@ -20,7 +20,7 @@ describe('protected layouts', () => {
     it('sends a signed-out visitor to the login page without rendering the page', async () => {
         render(<ProtectedLayout><p>account page</p></ProtectedLayout>)
 
-        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/login'))
+        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/login?callbackUrl=%2Fprofile'))
         expect(screen.queryByText('account page')).not.toBeInTheDocument()
     })
 
@@ -28,8 +28,16 @@ describe('protected layouts', () => {
         setSession(makeSession({ roles: [], error }))
         render(<ProtectedLayout><p>account page</p></ProtectedLayout>)
 
-        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/login'))
+        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/login?callbackUrl=%2Fprofile'))
         expect(screen.queryByText('account page')).not.toBeInTheDocument()
+    })
+
+    it('keeps the query of the page in the login link', async () => {
+        navigation.searchParams = new URLSearchParams({ email: 'ada@garge.no', code: 'AB12CD' })
+        render(<ProtectedLayout><p>account page</p></ProtectedLayout>)
+
+        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith(
+            `/login?callbackUrl=${encodeURIComponent('/profile?email=ada%40garge.no&code=AB12CD')}`))
     })
 
     it('renders the page for a signed-in user', () => {

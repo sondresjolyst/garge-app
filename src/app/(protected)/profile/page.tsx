@@ -24,7 +24,8 @@ import InlineEditField from '@/components/InlineEditField';
 import { Alert, Toggle } from '@sjolystinnovation/app-kit/ui';
 import { toast } from '@sjolystinnovation/app-kit/toast';
 import Link from 'next/link';
-import { emailVerificationErrorText } from '@/lib/signUpMessages';
+import { apiErrorCode } from '@sjolystinnovation/app-kit/api';
+import { RESEND_ERROR_TEXT, VERIFY_ERROR_TEXT, emailVerificationErrorText } from '@/lib/signUpMessages';
 
 const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
     const { status } = useSession();
@@ -94,6 +95,11 @@ const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
         SensorService.getAllSensors().then(s => setSensorCount(s.length)).catch(() => setSensorCount(0));
         SwitchService.getAllSwitches().then(s => setSocketCount(s.length)).catch(() => setSocketCount(0));
     }, []);
+
+    // The code from the link is in the input now, so a reload does not fill in the old code again.
+    useEffect(() => {
+        if (initialCode) router.replace('/profile');
+    }, [initialCode, router]);
 
     useEffect(() => {
         if (countdown <= 0) return;
@@ -169,12 +175,12 @@ const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
     const handleResendConfirmation = async () => {
         if (!user) return;
         try {
-            const response = await UserService.resendVerification();
-            setEmailMessage(response.message);
+            await UserService.resendVerification();
+            setEmailMessage('A new code is on its way to your email.');
             setEmailError(false);
             setCountdown(60);
         } catch (e: unknown) {
-            setEmailMessage(emailVerificationErrorText(e, 'Could not send a new code. Try again.'));
+            setEmailMessage(emailVerificationErrorText(e, RESEND_ERROR_TEXT, 'Could not send a new code. Try again.'));
             setEmailError(true);
         }
     };
@@ -258,20 +264,29 @@ const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
     };
 
     const handleConfirmEmail = async () => {
-        if (!user || verifying) return;
+        const code = verificationCode.trim();
+        if (!user || verifying || !code) return;
         setVerifying(true);
         try {
-            await UserService.verifyEmail({ code: verificationCode.trim() });
+            await UserService.verifyEmail({ code });
         } catch (e: unknown) {
-            setEmailMessage(emailVerificationErrorText(e, 'Could not verify your email. Try again.'));
-            setEmailError(true);
+            // An email verified elsewhere shows as confirmed here too.
+            const alreadyVerified = apiErrorCode(e) === 'alreadyVerified';
+            if (alreadyVerified) setUser({ ...user, emailConfirmed: true });
+            setEmailMessage(emailVerificationErrorText(e, VERIFY_ERROR_TEXT, 'Could not verify your email. Try again.'));
+            setEmailError(!alreadyVerified);
             setVerifying(false);
             return;
         }
         // The API ends every session once the email is verified, so the user signs in again.
         toast.success('Your email is verified. Sign in again to continue.');
-        await signOut({ redirect: false });
-        router.replace('/login');
+        try {
+            await signOut({ redirect: false });
+        } catch {
+            // The API has ended the session already, so the user goes on to sign in.
+        } finally {
+            router.replace('/login');
+        }
     };
 
     const handleClaimDevice = async () => {
@@ -472,7 +487,7 @@ const Profile: React.FC<{ initialCode: string }> = ({ initialCode }) => {
                                             placeholder="Verification code"
                                             className={inputClass}
                                         />
-                                        <button onClick={handleConfirmEmail} disabled={verifying} className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap">
+                                        <button onClick={handleConfirmEmail} disabled={verifying || !verificationCode.trim()} className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap">
                                             Confirm
                                         </button>
                                     </div>

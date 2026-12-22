@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { auth, makeSession, navigation, resetTestMocks, setSession, toastSpies } from '@sjolystinnovation/app-kit/testing'
 import { refusal } from '@/tests/signUpRefusal'
+import { axiosSpies, resetAxiosSpies } from '@/tests/axiosMock'
+import { AxiosError, AxiosHeaders } from 'axios'
 
 // The profile verifies the email with the code, then signs the user out.
 
@@ -19,6 +21,8 @@ const {
     isPushSubscribed: vi.fn(),
 }))
 
+vi.mock('@/services/axiosInstance', async () => (await import('@/tests/axiosMock')).axiosInstanceMock())
+vi.mock('@/services/publicClient', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('next/navigation', async () => (await import('@sjolystinnovation/app-kit/testing')).nextNavigationMock())
 vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit/testing')).nextAuthMock())
 vi.mock('@/services/userService', () => ({
@@ -70,18 +74,26 @@ beforeEach(() => {
     getAllSwitches.mockResolvedValue([])
     isPushSupported.mockReturnValue(false)
     isPushSubscribed.mockResolvedValue(false)
+    resetAxiosSpies()
 })
+
+/** Runs verify through the real service, so the API's answer reaches the page as it would. */
+async function verifyThroughService(answer: unknown) {
+    const real = (await vi.importActual<typeof import('@/services/userService')>('@/services/userService')).default
+    axiosSpies.post.mockRejectedValueOnce(answer)
+    verifyEmail.mockImplementation((data: { code: string }) => real.verifyEmail(data))
+}
 
 const confirm = async (code: string) => {
     fireEvent.change(await screen.findByPlaceholderText('Verification code'), { target: { value: code } })
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Confirm$/ }))
 }
 
 describe('ProfilePage email confirmation', () => {
     it.each([
         ['invalidCode', 400, 'The code is wrong or has expired. Check the email or send a new code.'],
-        ['tooManyAttempts', 429, 'Too many wrong codes. Send a new code and try again.'],
-        ['alreadyVerified', 409, 'Your email is already verified.'],
+        ['tooManyAttempts', 429, 'Too many wrong codes. Wait up to an hour for the code to expire, then send a new code.'],
+        ['tooManyRequests', 429, 'Too many attempts. Try again later.'],
     ])('shows garge text for %s and stays signed in', async (code, status, text) => {
         verifyEmail.mockRejectedValue(await refusal(status, { message: 'The API text.', code }))
         render(<ProfilePage />)
@@ -93,15 +105,52 @@ describe('ProfilePage email confirmation', () => {
         expect(screen.getByText('Pending')).toBeInTheDocument()
         expect(auth.signOut).not.toHaveBeenCalled()
         expect(navigation.router.replace).not.toHaveBeenCalled()
+        // The button works again for the next try.
+        expect(screen.getByRole('button', { name: /^Confirm$/ })).toBeEnabled()
     })
 
-    it('falls back to a general message when the failure has none', async () => {
-        verifyEmail.mockRejectedValue('network down')
+    it('says there is no connection when the request gets no answer', async () => {
+        await verifyThroughService(new AxiosError('Network Error', 'ERR_NETWORK'))
         render(<ProfilePage />)
 
         await confirm('ABC123')
 
-        expect(await screen.findByText('Could not verify your email. Try again.')).toBeInTheDocument()
+        expect(await screen.findByText('No connection. Try again.')).toBeInTheDocument()
+        expect(axiosSpies.post).toHaveBeenCalledWith('/auth/verify-email', { code: 'ABC123' })
+        expect(screen.getByRole('button', { name: /^Confirm$/ })).toBeEnabled()
+    })
+
+    it('asks the user to sign in again on a 401 without a body', async () => {
+        await verifyThroughService(new AxiosError('Unauthorized', '401', undefined, undefined,
+            { status: 401, statusText: '', headers: {}, config: { headers: new AxiosHeaders() }, data: '' }))
+        render(<ProfilePage />)
+
+        await confirm('ABC123')
+
+        expect(await screen.findByText('Sign in again, then try again.')).toBeInTheDocument()
+    })
+
+    it('shows the email as confirmed when it is already verified', async () => {
+        verifyEmail.mockRejectedValue(await refusal(409, { message: 'The API text.', code: 'alreadyVerified' }))
+        render(<ProfilePage />)
+
+        await confirm('ABC123')
+
+        expect(await screen.findByText('Your email is already verified.')).toBeInTheDocument()
+        expect(screen.getByText('Confirmed')).toBeInTheDocument()
+        expect(screen.queryByPlaceholderText('Verification code')).not.toBeInTheDocument()
+    })
+
+    it('keeps Confirm off while the code is empty', async () => {
+        render(<ProfilePage />)
+        const input = await screen.findByPlaceholderText('Verification code')
+        const button = screen.getByRole('button', { name: /^Confirm$/ })
+
+        expect(button).toBeDisabled()
+        fireEvent.change(input, { target: { value: '   ' } })
+        expect(button).toBeDisabled()
+        fireEvent.change(input, { target: { value: 'AB12CD' } })
+        expect(button).toBeEnabled()
     })
 
     it('says the email is verified, signs out and goes to sign in', async () => {
@@ -117,23 +166,35 @@ describe('ProfilePage email confirmation', () => {
         expect(auth.signOut).toHaveBeenCalledWith({ redirect: false })
         expect(auth.signOut.mock.invocationCallOrder[0]).toBeLessThan(navigation.router.replace.mock.invocationCallOrder[0])
     })
+
+    it('goes to sign in even when the sign-out fails', async () => {
+        verifyEmail.mockResolvedValue({ message: 'Email verified.' })
+        auth.signOut.mockRejectedValue(new Error('offline'))
+        render(<ProfilePage />)
+
+        await confirm('ABC123')
+
+        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/login'))
+    })
 })
 
 describe('ProfilePage code from the email link', () => {
-    it('fills in the code from the link and ignores the email', async () => {
+    it('fills in the code from the link, ignores the email and clears the link', async () => {
         navigation.searchParams = new URLSearchParams({ email: 'other@example.com', code: 'XY98ZW' })
         verifyEmail.mockResolvedValue({ message: 'Email verified.' })
         render(<ProfilePage />)
 
         expect(await screen.findByPlaceholderText('Verification code')).toHaveValue('XY98ZW')
-        fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+        expect(navigation.router.replace).toHaveBeenCalledWith('/profile')
+        fireEvent.click(screen.getByRole('button', { name: /^Confirm$/ }))
 
         await waitFor(() => expect(verifyEmail).toHaveBeenCalledWith({ code: 'XY98ZW' }))
     })
 
-    it('leaves the code empty without a link', async () => {
+    it('leaves the code empty and the address alone without a link', async () => {
         render(<ProfilePage />)
 
         expect(await screen.findByPlaceholderText('Verification code')).toHaveValue('')
+        expect(navigation.router.replace).not.toHaveBeenCalled()
     })
 })

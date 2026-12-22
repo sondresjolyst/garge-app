@@ -80,6 +80,32 @@ describe('login page', () => {
         expect(navigation.router.refresh).toHaveBeenCalled()
     })
 
+    it('signs in and goes back to the page in callbackUrl', async () => {
+        navigation.searchParams = new URLSearchParams({ callbackUrl: '/profile?code=AB12CD' })
+        auth.signIn.mockResolvedValue({ ok: true, error: null, status: 200, url: null })
+        render(<Login />)
+
+        fireEvent.change(await screen.findByLabelText(/Email/), { target: { value: 'ada@garge.no' } })
+        fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'secret' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+        await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith('/profile?code=AB12CD'))
+    })
+
+    it('sends a signed-in user to the page in callbackUrl', async () => {
+        navigation.searchParams = new URLSearchParams({ callbackUrl: '/profile?code=AB12CD' })
+        setSession(withError())
+        render(<Login />)
+        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/profile?code=AB12CD'))
+    })
+
+    it.each(['//evil.com', 'https://evil.com', '/login'])('goes to the profile instead of callbackUrl %s', async callbackUrl => {
+        navigation.searchParams = new URLSearchParams({ callbackUrl })
+        setSession(withError())
+        render(<Login />)
+        await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith('/profile'))
+    })
+
     it('says when the credentials are wrong', async () => {
         auth.signIn.mockResolvedValue({ ok: false, error: 'CredentialsSignin', status: 401, url: null })
         render(<Login />)

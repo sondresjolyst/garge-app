@@ -3,7 +3,8 @@ import publicClient from '@/services/publicClient';
 import { UserDTO } from '@/dto/UserDTO';
 import { getSession } from 'next-auth/react';
 import { formatApiError } from '@/lib/errorMessages';
-import { createSignUpService, createUserService } from '@sjolystinnovation/app-kit/api';
+import { createUserService, request, type SignUpRequest } from '@sjolystinnovation/app-kit/api';
+import { SIGN_UP_STATUS_TEXT } from '@/lib/signUpMessages';
 
 export interface DataRetention {
     optOut: boolean;
@@ -13,9 +14,18 @@ export interface DataRetention {
 // Password reset on AppKit.Auth's anonymous endpoints. A refusal keeps the API's field errors and code.
 const { requestPasswordReset, resetPassword } = createUserService(axiosInstance, publicClient);
 
+type Message = { message: string };
+
 // Sign-up on AppKit.Auth. Register is anonymous. Verify and resend act for the signed-in user.
-// A refusal keeps the API's field errors, codes and limits.
-const { register, verifyEmail, resendVerification } = createSignUpService(axiosInstance, publicClient);
+// A refusal keeps the API's field errors, codes and limits, and a failure without them has garge's text.
+const register = (data: SignUpRequest) =>
+    request(() => publicClient.post<Message>('/auth/register', data), 'Could not create the account. Try again.', SIGN_UP_STATUS_TEXT);
+
+const verifyEmail = (data: { code: string }) =>
+    request(() => axiosInstance.post<Message>('/auth/verify-email', data), 'Could not verify your email. Try again.', SIGN_UP_STATUS_TEXT);
+
+const resendVerification = () =>
+    request(() => axiosInstance.post<Message>('/auth/resend-verification'), 'Could not send a new code. Try again.', SIGN_UP_STATUS_TEXT);
 
 const UserService = {
     async getUserProfile(): Promise<UserDTO> {

@@ -138,9 +138,9 @@ describe('ProfilePage resend confirmation countdown', () => {
 
 describe('ProfilePage resend refusals', () => {
     it.each([
-        ['tooManyRequests', 429, 'You asked for a new code too often. Wait a few minutes and try again.'],
+        ['tooManyRequests', 429, 'Too many requests. Try again later.'],
         ['alreadyVerified', 409, 'Your email is already verified.'],
-        ['tooManyAttempts', 429, 'Too many wrong codes. Send a new code and try again.'],
+        ['tooManyAttempts', 429, 'Too many wrong codes. Wait up to an hour for the code to expire, then send a new code.'],
     ])('shows garge text for %s', async (code, status, text) => {
         resendVerification.mockRejectedValue(await refusal(status, { message: 'The API text.', code }))
         render(<ProfilePage />)
@@ -162,14 +162,15 @@ describe('ProfilePage resend refusals', () => {
         expect(await screen.findByText('Service unavailable')).toBeInTheDocument()
     })
 
-    it('shows the API message when a new code is sent', async () => {
-        resendVerification.mockResolvedValue({ message: 'A new code is on its way.' })
+    it('says a new code is on its way when it is sent', async () => {
+        resendVerification.mockResolvedValue({ message: 'The API text.' })
         render(<ProfilePage />)
         await waitFor(() => expect(resendButton()).toBeInTheDocument())
 
         await act(async () => { fireEvent.click(resendButton()) })
 
-        expect(await screen.findByText('A new code is on its way.')).toBeInTheDocument()
+        expect(await screen.findByText('A new code is on its way to your email.')).toBeInTheDocument()
+        expect(screen.queryByText('The API text.')).not.toBeInTheDocument()
     })
 })
 

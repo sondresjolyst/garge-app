@@ -18,6 +18,7 @@ import { zodFieldErrors } from '@sjolystinnovation/app-kit/validation';
 import { apiErrorCode, errorText } from '@sjolystinnovation/app-kit/api';
 import { isTerminalSessionError } from '@sjolystinnovation/app-kit/session';
 import { refusedForCsrf, signInWithCredentials } from '@sjolystinnovation/app-kit/session/react';
+import { toast } from '@sjolystinnovation/app-kit/toast';
 
 /** The fields that show their own errors under their input. */
 const FIELDS_WITH_INPUT = new Set(['userName', 'firstName', 'lastName', 'email', 'password']);
@@ -121,8 +122,10 @@ const Register: React.FC = () => {
             });
             setErrors({});
             const result = await signInWithCredentials({ email, password });
-            // A refused sign-in sends the user to sign in by hand.
+            // A refused sign-in sends the user to sign in by hand. The API answers the same for an email
+            // that already has an account, so the user is told to check their email first.
             if (result?.error || !result?.ok || refusedForCsrf(result.url)) {
+                toast.info('Check your email, then sign in.');
                 router.push('/login');
                 return;
             }
