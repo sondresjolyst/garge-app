@@ -135,8 +135,13 @@ html {
     touch-action: manipulation;
 }
 
-/* Touch screens do not bounce the page sideways. Desktop keeps the trackpad swipe back. */
+/* Touch screens scroll the page only up and down and do not bounce it sideways. pan-y also keeps
+   double-tap zoom off. Desktop keeps the trackpad swipe back. */
 @media (pointer: coarse) {
+    html {
+        touch-action: pan-y;
+    }
+
     html,
     body {
         overscroll-behavior-x: none;
