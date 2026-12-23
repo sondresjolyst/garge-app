@@ -139,6 +139,30 @@ describe('useBackToClose', () => {
         go.mockRestore();
     });
 
+    it('steps back only over its own entry when closed on the page a link opened', async () => {
+        const link = document.createElement('a');
+        link.href = '/automations';
+        link.addEventListener('click', event => event.preventDefault());
+        document.body.appendChild(link);
+        const drawer = renderHook(() => useBackToClose(true, vi.fn()));
+        link.addEventListener('click', () => drawer.unmount());
+        link.click();
+        window.history.pushState({ page: 'automations' }, '');
+        await new Promise(resolve => setTimeout(resolve, 10));
+        link.remove();
+        const form = renderHook(({ open }) => useBackToClose(open, vi.fn()), { initialProps: { open: true } });
+        const go = vi.spyOn(window.history, 'go');
+
+        const done = popped();
+        form.rerender({ open: false });
+        await done;
+
+        expect(go).toHaveBeenCalledTimes(1);
+        expect(go).toHaveBeenCalledWith(-1);
+        expect(window.history.state).toEqual({ page: 'automations' });
+        go.mockRestore();
+    });
+
     it('does not step back after a link moved on', async () => {
         const go = vi.spyOn(window.history, 'go');
         const { unmount } = renderHook(() => useBackToClose(true, vi.fn()));
