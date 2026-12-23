@@ -47,6 +47,9 @@ function pushEntry(entry: Entry) {
         deferred.push(entry);
         return;
     }
+    // Our entries below the current one are no longer right under it once a link has moved on.
+    const current = currentId();
+    pushed = pushed.slice(0, current === null ? 0 : pushed.indexOf(current) + 1);
     window.history.pushState({ [KEY]: entry.id }, '');
     pushed.push(entry.id);
 }
