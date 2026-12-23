@@ -63,7 +63,8 @@ const Modal: React.FC<ModalProps> = ({
             role={role}
             aria-modal="true"
             aria-labelledby={labelledBy}
-            className={containerClassName}
+            // Covers only the area above the phone keyboard, so the panel's buttons stay in view.
+            className={`${containerClassName} top-[var(--visual-viewport-top,0px)] bottom-auto h-[var(--visual-viewport-height,100%)]`}
         >
             {withBackdropElement ? (
                 <div className={backdropClassName} aria-hidden onClick={handleBackdrop} />
