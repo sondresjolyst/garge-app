@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.1](https://github.com/sondresjolyst/garge-app/compare/v1.32.0...v1.32.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* stop the page from bouncing sideways on touch screens ([#730](https://github.com/sondresjolyst/garge-app/issues/730)) ([96a0278](https://github.com/sondresjolyst/garge-app/commit/96a0278c9c59c241fac0213398f7e1c95b7ec70d)), closes [#729](https://github.com/sondresjolyst/garge-app/issues/729)
+
 ## [1.32.0](https://github.com/sondresjolyst/garge-app/compare/v1.31.1...v1.32.0) (2026-12-22)
 
 
