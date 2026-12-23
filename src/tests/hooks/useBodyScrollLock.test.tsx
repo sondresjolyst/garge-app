@@ -84,16 +84,15 @@ describe('useBodyScrollLock', () => {
         expect(drag(backdrop, 75, 2)).toBe(true);
     });
 
-    it('blocks a drag from the screen edge once it goes up or down', () => {
+    it('blocks a drag from the screen edge that starts up or down', () => {
         vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
         const backdrop = document.createElement('div');
         document.body.appendChild(backdrop);
         renderHook(() => useBodyScrollLock(true));
 
         touch('touchstart', backdrop, 5, 300);
-        expect(touch('touchmove', backdrop, 6, 296)).toBe(false);
-        expect(touch('touchmove', backdrop, 8, 260)).toBe(true);
-        expect(touch('touchmove', backdrop, 60, 250)).toBe(true);
+        expect(touch('touchmove', backdrop, 6, 296)).toBe(true);
+        expect(touch('touchmove', backdrop, 60, 290)).toBe(true);
     });
 
     it('only hides the overflow with a mouse, so sticky headers stay put', () => {

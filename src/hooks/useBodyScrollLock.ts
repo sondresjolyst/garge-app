@@ -19,12 +19,11 @@ let previousOverscroll = '';
 
 let touchStartX = 0;
 let touchStartY = 0;
-// A touch from the screen edge is 'pending' until it has moved far enough to tell its direction.
+// A touch from the screen edge is 'pending' until its first move shows its direction.
 let edgeSwipe: 'pending' | 'sideways' | 'vertical' | null = null;
 
 // Safari's back and forward swipe starts at the screen edge, and a blocked touchmove cancels it.
 const EDGE_SWIPE_PX = 32;
-const EDGE_DECIDE_PX = 10;
 
 // Elements that scroll on their own keep their drags. A single-line field keeps sideways drags, for caret
 // moves and text selection. Other drags on it go to the panel around it, or are blocked, since they would
@@ -56,10 +55,11 @@ function onTouchMove(event: TouchEvent) {
     const touch = event.touches?.[0];
     const dx = touch ? Math.abs(touch.clientX - touchStartX) : 0;
     const dy = touch ? Math.abs(touch.clientY - touchStartY) : 0;
-    // An edge touch stays free while its direction is unclear and for the rest of a sideways swipe.
-    // A drag that turns out to go up or down is blocked like any other.
-    if (edgeSwipe === 'pending' && Math.max(dx, dy) >= EDGE_DECIDE_PX) edgeSwipe = dx >= dy ? 'sideways' : 'vertical';
-    if (edgeSwipe === 'pending' || edgeSwipe === 'sideways') return;
+    // An edge touch that starts sideways stays free, for Safari's swipe. One that starts up or down is
+    // blocked like any other drag. Safari pans the page as soon as one move goes through, so the first
+    // move decides.
+    if (edgeSwipe === 'pending') edgeSwipe = dx >= dy ? 'sideways' : 'vertical';
+    if (edgeSwipe === 'sideways') return;
     // Clearly sideways only, so a diagonal drag does not pan the page.
     const sideways = dx > 2 * dy;
     if (!ownsDrag(event.target, sideways)) event.preventDefault();
