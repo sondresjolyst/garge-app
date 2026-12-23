@@ -247,8 +247,8 @@ export default function AdminProductsPage() {
                                     placeholder="Description (markdown supported)"
                                     maxLength={2000}
                                 />
-                                <div className="flex gap-2">
-                                    <div className="relative flex-1">
+                                <div className="flex flex-wrap gap-2">
+                                    <div className="relative flex-1 min-w-36">
                                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">NOK</span>
                                         <input
                                             type="text"

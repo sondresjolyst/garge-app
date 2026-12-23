@@ -675,7 +675,7 @@ export default function AdminPage() {
                                                     </div>
 
                                                     {isAddingRole && (
-                                                        <div className="flex items-center gap-2 pt-0.5">
+                                                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                                             <select
                                                                 value={selectedRole}
                                                                 onChange={e => setSelectedRole(e.target.value)}
