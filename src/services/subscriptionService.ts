@@ -54,6 +54,10 @@ export interface AdminSubscription {
     startDate: string | null;
     nextChargeDate: string | null;
     invoiceCount: number;
+    /** When an agreement stop started waiting for the admin, or null when none is waiting. */
+    agreementStopRequestedAt?: string | null;
+    /** Whether the subscription has a Vipps agreement. Clearing a stop without one needs the admin's confirmation. */
+    hasVippsAgreement?: boolean;
     createdAt: string;
     updatedAt: string;
 }
@@ -99,6 +103,15 @@ const SubscriptionService = {
             return res.data;
         } catch (error: unknown) {
             throw new Error(formatApiError(error, 'Failed to fetch subscriptions'));
+        }
+    },
+
+    /** Clears the agreement stop waiting on a subscription, once the agreement is stopped in the Vipps portal. */
+    async clearAgreementStop(subscriptionId: number, confirmNoAgreementInVipps: boolean): Promise<void> {
+        try {
+            await axiosInstance.post(`/admin/subscriptions/${subscriptionId}/agreement-stop/clear`, { confirmNoAgreementInVipps });
+        } catch (error: unknown) {
+            throw new Error(formatApiError(error, 'Failed to clear the agreement stop'));
         }
     },
 

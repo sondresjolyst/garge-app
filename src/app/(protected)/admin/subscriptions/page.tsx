@@ -22,6 +22,8 @@ export default function AdminSubscriptionsPage() {
     const [invoicesLoading, setInvoicesLoading] = useState<number | null>(null);
     const [refundTarget, setRefundTarget] = useState<{ subId: number; invoice: SubscriptionInvoice } | null>(null);
     const [refundNok, setRefundNok] = useState('');
+    const [clearTarget, setClearTarget] = useState<AdminSubscription | null>(null);
+    const [confirmNoAgreement, setConfirmNoAgreement] = useState(false);
 
     useEffect(() => {
         async function load() {
@@ -81,6 +83,27 @@ export default function AdminSubscriptionsPage() {
         }
     }
 
+    function openClear(sub: AdminSubscription) {
+        setClearTarget(sub);
+        setConfirmNoAgreement(false);
+    }
+
+    async function handleClear() {
+        if (!clearTarget) return;
+        if (!clearTarget.hasVippsAgreement && !confirmNoAgreement) {
+            toast.error('Confirm that the Vipps portal shows no agreement for this subscription.');
+            return;
+        }
+        try {
+            await SubscriptionService.clearAgreementStop(clearTarget.id, !clearTarget.hasVippsAgreement && confirmNoAgreement);
+            toast.success(`Cleared the agreement stop on subscription #${clearTarget.id}.`);
+            setClearTarget(null);
+            setSubs(await SubscriptionService.getAllSubscriptions());
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Failed to clear the agreement stop');
+        }
+    }
+
     async function handleDownload(invoiceId: number) {
         try {
             await SubscriptionService.downloadSubscriptionInvoice(invoiceId);
@@ -133,6 +156,20 @@ export default function AdminSubscriptionsPage() {
 
                                         {sub.nextChargeDate && (
                                             <p className="text-xs text-gray-500">Next charge: {formatDate(sub.nextChargeDate)}</p>
+                                        )}
+
+                                        {sub.agreementStopRequestedAt && (
+                                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-2">
+                                                <p className="text-xs text-amber-400">
+                                                    Agreement stop waiting since {formatDate(sub.agreementStopRequestedAt)}. Stop the agreement in the Vipps portal, then clear it here.
+                                                </p>
+                                                <button
+                                                    onClick={() => openClear(sub)}
+                                                    className="px-3 py-1.5 bg-gray-800/60 hover:bg-gray-700/80 border border-gray-700/50 text-gray-200 text-xs rounded-lg transition-colors"
+                                                >
+                                                    Clear agreement stop
+                                                </button>
+                                            </div>
                                         )}
 
                                         <div className="flex pt-1">
@@ -194,6 +231,35 @@ export default function AdminSubscriptionsPage() {
                         </ul>
                     )}
                 </Section>
+            )}
+            {clearTarget && (
+                <ConfirmModal
+                    title="Clear agreement stop"
+                    subtitle={`Subscription #${clearTarget.id}`}
+                    message={
+                        <div className="space-y-3">
+                            <p>
+                                {clearTarget.hasVippsAgreement
+                                    ? 'Garge asks Vipps for the agreement first. The stop is cleared only when Vipps says the agreement is stopped or expired.'
+                                    : 'This subscription has no Vipps agreement id, so Garge cannot ask Vipps about it.'}
+                            </p>
+                            {!clearTarget.hasVippsAgreement && (
+                                <label className="flex items-start gap-2 text-xs text-gray-300">
+                                    <input
+                                        type="checkbox"
+                                        checked={confirmNoAgreement}
+                                        onChange={e => setConfirmNoAgreement(e.target.checked)}
+                                        className="mt-0.5"
+                                    />
+                                    The Vipps portal shows no agreement for this subscription.
+                                </label>
+                            )}
+                        </div>
+                    }
+                    confirmLabel="Clear stop"
+                    onConfirm={handleClear}
+                    onCancel={() => setClearTarget(null)}
+                />
             )}
             {refundTarget && (
                 <ConfirmModal
