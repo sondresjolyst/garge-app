@@ -119,7 +119,7 @@ const ShareDeviceModal: React.FC<ShareDeviceModalProps> = ({
                         className={inputClass}
                         disabled={submitting}
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                         {editDescription && (
                             <select
                                 value={permission}
@@ -135,7 +135,7 @@ const ShareDeviceModal: React.FC<ShareDeviceModalProps> = ({
                         <button
                             onClick={handleShare}
                             disabled={submitting}
-                            className={`${editDescription ? '' : 'flex-1 justify-center '}flex items-center gap-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap`}
+                            className={`${editDescription ? '' : 'flex-1 '}flex items-center justify-center gap-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-sm font-medium rounded-xl transition-all whitespace-nowrap`}
                         >
                             <UserPlusIcon className="h-4 w-4" />
                             {submitting ? 'Sharing…' : 'Share'}
