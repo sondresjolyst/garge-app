@@ -154,8 +154,8 @@ const DeviceCard: React.FC<{ device: UnifiedDevice; gargeSecurity: boolean; onCl
             </div>
 
             {/* Name + type */}
-            <div className="flex-1">
-                <p className="font-semibold text-gray-100 text-sm leading-snug line-clamp-2">{device.displayName}</p>
+            <div className="flex-1 min-w-0">
+                <p className="font-semibold text-gray-100 text-sm leading-snug line-clamp-2 wrap-anywhere">{device.displayName}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{cfg.label}</p>
             </div>
 
