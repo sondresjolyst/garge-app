@@ -4,6 +4,8 @@ import React from 'react';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { usePhoneView } from '@/hooks/usePhoneView';
+import PhoneView from './PhoneView';
 
 export interface DrawerProps {
     /** Whether the drawer is mounted. When false, nothing is rendered. */
@@ -21,6 +23,10 @@ export interface DrawerProps {
     backdropClassName?: string;
     /** Tailwind classes for the sliding panel that holds `children`. */
     panelClassName?: string;
+    /** Opens as a full-screen view on phones, for drawers with text fields. See usePhoneView. */
+    phoneView?: boolean;
+    /** Tailwind classes for the box that holds `children` in the phone view. */
+    phoneViewClassName?: string;
 }
 
 /**
@@ -41,12 +47,23 @@ const Drawer: React.FC<DrawerProps> = ({
     containerClassName = 'fixed inset-0 z-50',
     backdropClassName = 'absolute inset-0 bg-black/60 backdrop-blur-sm',
     panelClassName = '',
+    phoneView = false,
+    phoneViewClassName = '',
 }) => {
     useEscapeKey(open && closable, onClose);
     useBackToClose(open, onClose, closable);
-    useBodyScrollLock(open);
+    const asView = usePhoneView(open && phoneView);
+    useBodyScrollLock(open && !asView);
 
     if (!open) return null;
+
+    if (asView) {
+        return (
+            <PhoneView labelledBy={labelledBy}>
+                <div className={phoneViewClassName}>{children}</div>
+            </PhoneView>
+        );
+    }
 
     const handleBackdrop = () => { if (closable) onClose(); };
 

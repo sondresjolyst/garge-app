@@ -53,6 +53,8 @@ export default function PaymentPhoneModal({
             onClose={onCancel}
             closable={!submitting}
             labelledBy="payment-modal-title"
+            phoneView
+            phoneViewClassName="px-5 py-6 space-y-4"
             containerClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
             panelClassName="relative bg-gray-900 border border-gray-700/60 rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl"
         >

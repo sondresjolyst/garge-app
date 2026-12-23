@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { usePhoneView } from '@/hooks/usePhoneView';
+import PhoneView from './PhoneView';
 
 export interface ModalProps {
     /** Whether the modal is rendered. When false, nothing is mounted. */
@@ -30,6 +32,10 @@ export interface ModalProps {
     withBackdropElement?: boolean;
     /** Extra classes for the standalone backdrop element (only when withBackdropElement). */
     backdropClassName?: string;
+    /** Opens as a full-screen view on phones, for modals with text fields. See usePhoneView. */
+    phoneView?: boolean;
+    /** Tailwind classes for the box that holds `children` in the phone view. */
+    phoneViewClassName?: string;
 }
 
 /**
@@ -50,12 +56,23 @@ const Modal: React.FC<ModalProps> = ({
     panelClassName = '',
     withBackdropElement = false,
     backdropClassName = '',
+    phoneView = false,
+    phoneViewClassName = 'px-5 py-6',
 }) => {
     useEscapeKey(open && closable, onClose);
     useBackToClose(open, onClose, closable);
-    useBodyScrollLock(open);
+    const asView = usePhoneView(open && phoneView);
+    useBodyScrollLock(open && !asView);
 
     if (!open) return null;
+
+    if (asView) {
+        return (
+            <PhoneView role={role} labelledBy={labelledBy}>
+                <div className={phoneViewClassName}>{children}</div>
+            </PhoneView>
+        );
+    }
 
     const handleBackdrop = () => { if (closable) onClose(); };
 

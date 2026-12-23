@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 
 interface PhoneViewProps {
     /** The view's header, kept at the top while the view scrolls. */
-    header: React.ReactNode;
+    header?: React.ReactNode;
     children: React.ReactNode;
     labelledBy?: string;
     role?: 'dialog' | 'alertdialog';
@@ -17,8 +17,8 @@ interface PhoneViewProps {
  */
 export default function PhoneView({ header, children, labelledBy, role = 'dialog' }: PhoneViewProps) {
     return createPortal(
-        <div data-phone-view-root role={role} aria-modal="true" aria-labelledby={labelledBy} className="min-h-dvh bg-gray-900 text-gray-200">
-            <div className="sticky top-0 z-10 bg-gray-900">{header}</div>
+        <div data-phone-view-root role={role} aria-modal="true" aria-labelledby={labelledBy} className="relative min-h-dvh bg-gray-900 text-gray-200">
+            {header && <div className="sticky top-0 z-10 bg-gray-900">{header}</div>}
             {children}
         </div>,
         document.body,
