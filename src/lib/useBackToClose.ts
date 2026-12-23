@@ -16,6 +16,9 @@ let pushed: number[] = [];
 let stepTarget: number | null | 'any' | undefined;
 // Overlays opened while our own step runs. They push after it, or the step would remove their entry.
 let waiting: Entry[] = [];
+// Overlays opened without a user gesture, for example on page load. Safari skips entries pushed
+// without a gesture when the user goes back, so they push on the next tap or key press.
+let deferred: Entry[] = [];
 let flushQueued = false;
 // A link click in this task. Its navigation must not be undone by a step back.
 let linkClicked = false;
@@ -30,9 +33,18 @@ function currentId(): number | null {
     return typeof id === 'number' ? id : null;
 }
 
+function hasGesture(): boolean {
+    const activation = (navigator as { userActivation?: UserActivation }).userActivation;
+    return activation === undefined || activation.isActive;
+}
+
 function pushEntry(entry: Entry) {
     if (stepTarget !== undefined) {
         waiting.push(entry);
+        return;
+    }
+    if (!hasGesture()) {
+        deferred.push(entry);
         return;
     }
     window.history.pushState({ [KEY]: entry.id }, '');
@@ -61,11 +73,25 @@ function queueFlush() {
     queueMicrotask(flush);
 }
 
+// Pushes the entries of overlays that opened without a gesture, inside this gesture.
+function pushDeferred() {
+    const ready = deferred.filter(entry => open.includes(entry));
+    deferred = [];
+    ready.forEach(pushEntry);
+}
+
 function onClick(event: MouseEvent) {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-    if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.origin !== window.location.origin) return;
+    if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.origin !== window.location.origin) {
+        pushDeferred();
+        return;
+    }
     linkClicked = true;
     setTimeout(() => { linkClicked = false; }, 0);
+}
+
+function onKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') pushDeferred();
 }
 
 function onPopState() {
@@ -114,6 +140,7 @@ export function useBackToClose(isOpen: boolean, onClose: () => void, closable = 
         if (!listening) {
             window.addEventListener('popstate', onPopState);
             document.addEventListener('click', onClick, true);
+            document.addEventListener('keydown', onKeyDown, true);
             listening = true;
         }
 
