@@ -31,3 +31,11 @@ describe('SubscriptionService.updateSubscriptionQuantity', () => {
         expect(res.message).toBe('ok');
     });
 });
+
+describe('SubscriptionService.clearAgreementStop', () => {
+    it('POSTs the confirmation to the admin clear endpoint', async () => {
+        axiosSpies.post.mockResolvedValueOnce({ data: undefined });
+        await SubscriptionService.clearAgreementStop(9, true);
+        expect(axiosSpies.post).toHaveBeenCalledWith('/admin/subscriptions/9/agreement-stop/clear', { confirmNoAgreementInVipps: true });
+    });
+});
