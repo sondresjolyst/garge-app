@@ -21,10 +21,14 @@ let touchStartX = 0;
 let touchStartY = 0;
 
 // Elements that scroll on their own keep their drags. A single-line field keeps sideways drags, for caret
-// moves and text selection, but not up or down ones, which would pan the page above the keyboard.
+// moves and text selection. Other drags on it go to the panel around it, or are blocked, since they would
+// pan the page above the keyboard.
 function ownsDrag(target: EventTarget | null, sideways: boolean): boolean {
     for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
-        if (el.matches('input, select')) return sideways;
+        if (el.matches('input, select')) {
+            if (sideways) return true;
+            continue;
+        }
         const style = getComputedStyle(el);
         if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight) return true;
         if (/(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth) return true;
@@ -42,7 +46,8 @@ function onTouchStart(event: TouchEvent) {
 function onTouchMove(event: TouchEvent) {
     if (event.touches?.length > 1) return;
     const touch = event.touches?.[0];
-    const sideways = !!touch && Math.abs(touch.clientX - touchStartX) > Math.abs(touch.clientY - touchStartY);
+    // Clearly sideways only, so a diagonal drag does not pan the page.
+    const sideways = !!touch && Math.abs(touch.clientX - touchStartX) > 2 * Math.abs(touch.clientY - touchStartY);
     if (!ownsDrag(event.target, sideways)) event.preventDefault();
 }
 

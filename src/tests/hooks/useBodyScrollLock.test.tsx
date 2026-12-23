@@ -65,6 +65,7 @@ describe('useBodyScrollLock', () => {
         expect(drag(backdrop)).toBe(true);
         expect(drag(input, 0, 40)).toBe(true);
         expect(drag(input, 40, 5)).toBe(false);
+        expect(drag(input, 150, 100)).toBe(true);
 
         unmount();
         expect(drag(backdrop)).toBe(false);
@@ -94,5 +95,22 @@ describe('useBodyScrollLock', () => {
         expect(document.body.style.position).toBe('');
         expect(scrollTo).not.toHaveBeenCalled();
         window.history.pushState({}, '', '/');
+    });
+
+    it('lets an up or down drag on a field scroll the panel around it', () => {
+        pointer(true);
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const panel = document.createElement('div');
+        panel.style.overflowY = 'auto';
+        Object.defineProperty(panel, 'scrollHeight', { value: 800 });
+        Object.defineProperty(panel, 'clientHeight', { value: 400 });
+        const select = document.createElement('select');
+        panel.append(select);
+        document.body.append(panel);
+        const { unmount } = renderHook(() => useBodyScrollLock(true));
+
+        expect(drag(select, 0, 40)).toBe(false);
+        expect(drag(select, 30, 20)).toBe(false);
+        unmount();
     });
 });
