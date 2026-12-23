@@ -234,8 +234,8 @@ export default function BillingPage() {
                     <ul className="space-y-2">
                         {orders.map(order => (
                             <li key={order.id} className="bg-gray-900/40 border border-gray-700/30 rounded-xl p-4 space-y-2">
-                                <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <Link href={`/profile/orders/${order.id}`} className="text-xs font-medium text-gray-300 hover:text-sky-400 transition-colors">
                                             Order #{order.id}
                                         </Link>
@@ -254,9 +254,9 @@ export default function BillingPage() {
                                 )}
                                 <ul className="space-y-0.5">
                                     {order.items.map(oi => (
-                                        <li key={oi.id} className="text-xs text-gray-400 flex justify-between">
-                                            <span>{oi.shopItemName} × {oi.quantity}</span>
-                                            <span>{formatNok(oi.priceAtPurchaseInOre * oi.quantity)}</span>
+                                        <li key={oi.id} className="text-xs text-gray-400 flex justify-between gap-3">
+                                            <span className="min-w-0 wrap-anywhere">{oi.shopItemName} × {oi.quantity}</span>
+                                            <span className="shrink-0 whitespace-nowrap">{formatNok(oi.priceAtPurchaseInOre * oi.quantity)}</span>
                                         </li>
                                     ))}
                                 </ul>
