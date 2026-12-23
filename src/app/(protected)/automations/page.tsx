@@ -15,6 +15,9 @@ import { unitForType } from '@/lib/typeUtils';
 import { formatDateTime } from '@/lib/dateUtils';
 import { sortAutomationRules } from '@/lib/automationSort';
 import { formatApiError } from '@/lib/errorMessages';
+import { useBackToClose } from '@/lib/useBackToClose';
+import { useEscapeKey } from '@/lib/useEscapeKey';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import ConfirmModal from '@/components/ConfirmModal';
 import LoadingDots from '@/components/LoadingDots';
 import AutomationRuleForm from './AutomationRuleForm';
@@ -249,6 +252,9 @@ const AutomationsPage: React.FC = () => {
 
     const openCreateDrawer = () => { setEditingId(null); setEditForm(null); setSensorLocked(false); setFormOpen(true); };
     const closeDrawer      = () => { setFormOpen(false); setEditingId(null); setEditForm(null); };
+    useBackToClose(formOpen, closeDrawer, !submitting);
+    useEscapeKey(formOpen && !submitting, closeDrawer);
+    useBodyScrollLock(formOpen);
 
     // ── Form contents (shared between drawer modes) ────────────────────────────
 
