@@ -119,7 +119,7 @@ const DeviceCard: React.FC<{ device: UnifiedDevice; gargeSecurity: boolean; onCl
     return (
         <button
             onClick={onClick}
-            className={`bg-gray-800/60 border border-gray-700/40 border-t-2 ${accent} rounded-2xl backdrop-blur-sm shadow-md p-4 cursor-pointer hover:bg-gray-700/60 hover:border-gray-600/50 hover:shadow-lg transition-all duration-200 active:scale-[0.97] flex flex-col gap-3 text-left w-full min-h-[148px]`}
+            className={`bg-gray-800/60 border border-gray-700/40 border-t-2 ${accent} rounded-2xl backdrop-blur-sm shadow-md p-4 cursor-pointer hover:bg-gray-700/60 hover:border-gray-600/50 hover:shadow-lg transition-all duration-200 active:scale-[0.97] flex flex-col items-stretch gap-3 text-left w-full min-h-[148px]`}
         >
             {/* Top: icon + active dot */}
             <div className="flex items-start justify-between">
