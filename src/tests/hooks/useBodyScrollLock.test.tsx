@@ -8,6 +8,13 @@ function drag(target: Element) {
     return event.defaultPrevented;
 }
 
+function pointer(coarse: boolean) {
+    Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (query: string) => ({ matches: coarse && query.includes('coarse'), media: query }) as MediaQueryList,
+    });
+}
+
 describe('useBodyScrollLock', () => {
     afterEach(() => {
         document.body.innerHTML = '';
@@ -15,6 +22,7 @@ describe('useBodyScrollLock', () => {
     });
 
     it('fixes the body at its scroll offset and puts the page back on close', () => {
+        pointer(true);
         Object.defineProperty(window, 'scrollY', { value: 640, configurable: true });
         const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
@@ -29,6 +37,7 @@ describe('useBodyScrollLock', () => {
     });
 
     it('stays locked until the last of two nested locks closes', () => {
+        pointer(true);
         vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
         const outer = renderHook(() => useBodyScrollLock(true));
         const inner = renderHook(() => useBodyScrollLock(true));
@@ -51,5 +60,31 @@ describe('useBodyScrollLock', () => {
 
         unmount();
         expect(drag(backdrop)).toBe(false);
+    });
+
+    it('only hides the overflow with a mouse, so sticky headers stay put', () => {
+        pointer(false);
+        const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const { unmount } = renderHook(() => useBodyScrollLock(true));
+        expect(document.body.style.overflow).toBe('hidden');
+        expect(document.body.style.position).toBe('');
+
+        unmount();
+        expect(document.body.style.overflow).toBe('');
+        expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('leaves the new page where it is when a link closed the lock', () => {
+        pointer(true);
+        Object.defineProperty(window, 'scrollY', { value: 640, configurable: true });
+        const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const { unmount } = renderHook(() => useBodyScrollLock(true));
+
+        window.history.pushState({}, '', '/automations');
+        unmount();
+
+        expect(document.body.style.position).toBe('');
+        expect(scrollTo).not.toHaveBeenCalled();
+        window.history.pushState({}, '', '/');
     });
 });

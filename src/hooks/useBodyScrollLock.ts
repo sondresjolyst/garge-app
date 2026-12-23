@@ -4,13 +4,16 @@ import { useEffect } from 'react';
 
 /**
  * Keeps the page behind a modal or drawer still while it is open, also on iPhone with the
- * keyboard up. The body is fixed at its scroll offset, and touch drags only move elements
- * that scroll themselves. While locked, --visual-viewport-top and --visual-viewport-height
- * hold the visible area above the keyboard. Restores everything once no lock is active, so
- * it is safe to nest.
+ * keyboard up. On touch screens the body is fixed at its scroll offset, and one-finger drags
+ * only move elements that scroll themselves. With a mouse, hiding the overflow is enough and
+ * sticky headers stay in place. While locked, --visual-viewport-top and --visual-viewport-height
+ * hold the visible area above the keyboard. Restores everything once no lock is active, so it
+ * is safe to nest.
  */
 let lockCount = 0;
 let scrollY = 0;
+let fixedBody = false;
+let lockedPath = '';
 let previous: Pick<CSSStyleDeclaration, 'position' | 'top' | 'left' | 'right' | 'overflow'> | null = null;
 let previousOverscroll = '';
 
@@ -26,6 +29,7 @@ function ownsDrag(target: EventTarget | null): boolean {
 }
 
 function onTouchMove(event: TouchEvent) {
+    if (event.touches?.length > 1) return;
     if (!ownsDrag(event.target)) event.preventDefault();
 }
 
@@ -40,12 +44,16 @@ function publishVisualViewport() {
 function lock() {
     const body = document.body.style;
     scrollY = window.scrollY;
+    lockedPath = window.location.pathname;
+    fixedBody = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     previous = { position: body.position, top: body.top, left: body.left, right: body.right, overflow: body.overflow };
     previousOverscroll = document.documentElement.style.overscrollBehavior;
-    body.position = 'fixed';
-    body.top = `-${scrollY}px`;
-    body.left = '0';
-    body.right = '0';
+    if (fixedBody) {
+        body.position = 'fixed';
+        body.top = `-${scrollY}px`;
+        body.left = '0';
+        body.right = '0';
+    }
     body.overflow = 'hidden';
     document.documentElement.style.overscrollBehavior = 'none';
     document.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -63,7 +71,8 @@ function unlock() {
     window.visualViewport?.removeEventListener('scroll', publishVisualViewport);
     document.documentElement.style.removeProperty('--visual-viewport-top');
     document.documentElement.style.removeProperty('--visual-viewport-height');
-    window.scrollTo(0, scrollY);
+    // A lock that ends because a link moved on leaves the new page where the router put it.
+    if (fixedBody && window.location.pathname === lockedPath) window.scrollTo(0, scrollY);
 }
 
 export function useBodyScrollLock(enabled: boolean) {
