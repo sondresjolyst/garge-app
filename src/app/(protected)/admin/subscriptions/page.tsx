@@ -94,13 +94,22 @@ export default function AdminSubscriptionsPage() {
             toast.error('Confirm that the Vipps portal shows no agreement for this subscription.');
             return;
         }
+        const id = clearTarget.id;
         try {
-            await SubscriptionService.clearAgreementStop(clearTarget.id, !clearTarget.hasVippsAgreement && confirmNoAgreement);
-            toast.success(`Cleared the agreement stop on subscription #${clearTarget.id}.`);
+            await SubscriptionService.clearAgreementStop(id, !clearTarget.hasVippsAgreement && confirmNoAgreement);
+            toast.success(`Cleared the agreement stop on subscription #${id}.`);
+            setSubs(prev => prev.map(s => s.id === id ? { ...s, agreementStopRequestedAt: null } : s));
             setClearTarget(null);
-            setSubs(await SubscriptionService.getAllSubscriptions());
         } catch (err) {
             toast.error(err instanceof Error ? err.message : 'Failed to clear the agreement stop');
+        }
+        // Picks up the new status, and a stop that another tab or a webhook already cleared.
+        try {
+            const fresh = await SubscriptionService.getAllSubscriptions();
+            setSubs(fresh);
+            if (!fresh.find(s => s.id === id)?.agreementStopRequestedAt) setClearTarget(null);
+        } catch {
+            // The list keeps the local update. The next page load shows the rest.
         }
     }
 

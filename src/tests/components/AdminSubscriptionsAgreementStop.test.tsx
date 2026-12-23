@@ -85,3 +85,31 @@ describe('AdminSubscriptionsPage agreement stop', () => {
         expect(screen.getByRole('button', { name: 'Clear stop' })).toBeInTheDocument()
     })
 })
+
+describe('AdminSubscriptionsPage agreement stop, list reload', () => {
+    it('keeps the cleared row when the reload fails', async () => {
+        getAllSubscriptions
+            .mockResolvedValueOnce([{ ...base, id: 3, agreementStopRequestedAt: '2026-12-20T08:00:00Z', hasVippsAgreement: true }])
+            .mockRejectedValue(new Error('offline'))
+        await openClear()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear stop' }))
+
+        await waitFor(() => expect(toastSpies.success).toHaveBeenCalled())
+        expect(toastSpies.error).not.toHaveBeenCalled()
+        expect(screen.queryByRole('button', { name: 'Clear agreement stop' })).not.toBeInTheDocument()
+    })
+
+    it('closes when the stop was already cleared elsewhere', async () => {
+        getAllSubscriptions
+            .mockResolvedValueOnce([{ ...base, id: 3, agreementStopRequestedAt: '2026-12-20T08:00:00Z', hasVippsAgreement: true }])
+            .mockResolvedValue([{ ...base, id: 3, agreementStopRequestedAt: null, hasVippsAgreement: true }])
+        clearAgreementStop.mockRejectedValue(new Error('No agreement stop is waiting on this subscription.'))
+        await openClear()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear stop' }))
+
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Clear stop' })).not.toBeInTheDocument())
+        expect(toastSpies.error).toHaveBeenCalledWith('No agreement stop is waiting on this subscription.')
+    })
+})
