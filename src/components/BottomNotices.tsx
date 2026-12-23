@@ -25,7 +25,7 @@ export default function BottomNotices({ children }: { children: React.ReactNode 
     }, []);
 
     return (
-        <div ref={ref} className="fixed bottom-24 left-0 right-0 z-40 flex flex-col items-center gap-3 px-4 pointer-events-none">
+        <div ref={ref} data-app-shell className="fixed bottom-24 left-0 right-0 z-40 flex flex-col items-center gap-3 px-4 pointer-events-none">
             {children}
         </div>
     );

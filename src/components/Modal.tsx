@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
@@ -58,13 +59,13 @@ const Modal: React.FC<ModalProps> = ({
 
     const handleBackdrop = () => { if (closable) onClose(); };
 
-    return (
+    // On the body, so it also shows over a phone view, which hides the app it was opened from.
+    return createPortal(
         <div
             role={role}
             aria-modal="true"
             aria-labelledby={labelledBy}
-            // Covers only the area above the phone keyboard, so the panel's buttons stay in view.
-            className={`${containerClassName} top-[var(--visual-viewport-top,0px)] bottom-auto h-[var(--visual-viewport-height,100%)]`}
+            className={containerClassName}
         >
             {withBackdropElement ? (
                 <div className={backdropClassName} aria-hidden onClick={handleBackdrop} />
@@ -74,7 +75,8 @@ const Modal: React.FC<ModalProps> = ({
             <div className={panelClassName}>
                 {children}
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 };
 

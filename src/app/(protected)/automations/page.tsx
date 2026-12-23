@@ -18,6 +18,8 @@ import { formatApiError } from '@/lib/errorMessages';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { usePhoneView } from '@/hooks/usePhoneView';
+import PhoneView from '@/components/PhoneView';
 import ConfirmModal from '@/components/ConfirmModal';
 import LoadingDots from '@/components/LoadingDots';
 import AutomationRuleForm from './AutomationRuleForm';
@@ -254,9 +256,33 @@ const AutomationsPage: React.FC = () => {
     const closeDrawer      = () => { setFormOpen(false); setEditingId(null); setEditForm(null); };
     useBackToClose(formOpen, closeDrawer, !submitting);
     useEscapeKey(formOpen && !submitting, closeDrawer);
-    useBodyScrollLock(formOpen);
+    const phoneView = usePhoneView(formOpen);
+    const drawerOpen = formOpen && !phoneView;
+    useBodyScrollLock(drawerOpen);
 
-    // ── Form contents (shared between drawer modes) ────────────────────────────
+    // ── Form header and contents (shared between drawer modes) ────────────────────────────
+
+    const formHeader = (
+        <div className="flex items-center justify-between px-6 py-5 border-b border-gray-700/60 flex-shrink-0">
+            <div>
+                <h2 id="rule-form-title" className="text-base font-semibold text-gray-100">
+                    {isEditMode ? 'Edit Rule' : 'New Automation Rule'}
+                </h2>
+                <p className="text-xs text-gray-400 mt-0.5">
+                    {isEditMode ? 'Modify conditions and action' : 'Set up a sensor-triggered action'}
+                </p>
+            </div>
+            <button
+                type="button"
+                onClick={closeDrawer}
+                aria-label="Close"
+                className="p-2 text-gray-500 hover:text-gray-200 hover:bg-gray-800 rounded-lg transition-all"
+            >
+                <XMarkIcon className="h-5 w-5" />
+            </button>
+        </div>
+    );
+
 
     const createFormContent = (
         <AutomationRuleForm
@@ -510,43 +536,39 @@ const AutomationsPage: React.FC = () => {
                 </div>
             )}
 
+            {phoneView && (
+                <PhoneView header={formHeader} labelledBy="rule-form-title">
+                    <div className="px-6 py-5">
+                        {isEditMode ? editFormContent : createFormContent}
+                    </div>
+                </PhoneView>
+            )}
+
             {/* ── Slide-in drawer ────────────────────────────────────────────── */}
             <div
                 role="dialog"
-                aria-modal={formOpen ? 'true' : undefined}
-                aria-hidden={!formOpen}
-                className={`fixed inset-0 z-50 transition-all duration-300 ${formOpen ? 'visible' : 'invisible pointer-events-none'}`}
+                aria-labelledby={drawerOpen ? 'rule-form-title' : undefined}
+                aria-modal={drawerOpen ? 'true' : undefined}
+                aria-hidden={!drawerOpen}
+                className={`fixed inset-0 z-50 transition-all duration-300 ${drawerOpen ? 'visible' : 'invisible pointer-events-none'}`}
             >
                 {/* Backdrop */}
                 <div
-                    className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${formOpen ? 'opacity-100' : 'opacity-0'}`}
+                    className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${drawerOpen ? 'opacity-100' : 'opacity-0'}`}
                     onClick={closeDrawer}
                 />
                 {/* Panel */}
-                <div className={`absolute right-0 top-0 h-full w-full max-w-md bg-gray-900 border-l border-gray-700/60 shadow-2xl transition-transform duration-300 ease-out flex flex-col ${formOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-                    {/* Drawer header */}
-                    <div className="flex items-center justify-between px-6 py-5 border-b border-gray-700/60 flex-shrink-0">
-                        <div>
-                            <h2 className="text-base font-semibold text-gray-100">
-                                {isEditMode ? 'Edit Rule' : 'New Automation Rule'}
-                            </h2>
-                            <p className="text-xs text-gray-400 mt-0.5">
-                                {isEditMode ? 'Modify conditions and action' : 'Set up a sensor-triggered action'}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={closeDrawer}
-                            aria-label="Close"
-                            className="p-2 text-gray-500 hover:text-gray-200 hover:bg-gray-800 rounded-lg transition-all"
-                        >
-                            <XMarkIcon className="h-5 w-5" />
-                        </button>
-                    </div>
-                    {/* Scrollable body */}
-                    <div className="flex-1 overflow-y-auto px-6 py-5">
-                        {isEditMode ? editFormContent : createFormContent}
-                    </div>
+                <div className={`absolute right-0 top-0 h-full w-full max-w-md bg-gray-900 border-l border-gray-700/60 shadow-2xl transition-transform duration-300 ease-out flex flex-col ${drawerOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                    {/* The phone view holds the form while it is open. */}
+                    {!phoneView && (
+                        <>
+                            {formHeader}
+                            {/* Scrollable body */}
+                            <div className="flex-1 overflow-y-auto px-6 py-5">
+                                {isEditMode ? editFormContent : createFormContent}
+                            </div>
+                        </>
+                    )}
                 </div>
             </div>
 
