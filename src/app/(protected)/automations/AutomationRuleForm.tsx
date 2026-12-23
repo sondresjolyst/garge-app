@@ -120,8 +120,8 @@ const PriceConditionForm: React.FC<PriceConditionFormProps> = ({ value, defaultA
                             <option value="OR">OR (either can be true)</option>
                         </Select>
                     </div>
-                    <div className="grid grid-cols-3 gap-2">
-                        <div>
+                    <div className="grid grid-cols-2 gap-2">
+                        <div className="col-span-2">
                             <FieldLabel>Condition</FieldLabel>
                             <Select value={value.electricityPriceCondition ?? '<'} onChange={e => onChange({ ...value, electricityPriceCondition: e.target.value })}>
                                 {conditionOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -250,7 +250,8 @@ const AutomationRuleForm: React.FC<AutomationRuleFormProps> = ({
                     {sortedSensors.map(s => <option key={s.id} value={s.id}>{s.customName ?? s.defaultName}</option>)}
                 </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            {/* Condition gets the wider column, so "Greater than or equal" fits on a phone. */}
+            <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
                 <div>
                     <FieldLabel>Condition</FieldLabel>
                     <Select value={value.condition} required onChange={e => onChange({ ...value, condition: e.target.value })}>
