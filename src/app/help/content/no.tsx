@@ -78,7 +78,7 @@ export const content: HelpContent = {
                             </>
                         ),
                         images: [
-                            { src: '/help/setup-page-no.png', width: 660, height: 650, alt: 'Oppsettsiden Wi-Fi Setup på sensoren', caption: 'Oppsettsiden på mobilen.' },
+                            { src: '/help/setup-page-no.png', width: 692, height: 878, alt: 'Oppsettsiden Wi-Fi Setup på sensoren', caption: 'Oppsettsiden på mobilen.' },
                         ],
                     },
                     {
@@ -157,7 +157,7 @@ export const content: HelpContent = {
                                         <li>Trykk på <Ui>«Pair»</Ui>.</li>
                                     </Steps>
                                     <p>Vil du velge et annet nettverk, trykker du på <Ui>«Change Wi-Fi»</Ui> i stedet.</p>
-                                    <p>Siden viser <Ui>«Pair device»</Ui> fordi sensoren allerede har lagret et Wi-Fi-nettverk. På den første oppsettsiden står det <Ui>«Pairing code (optional)»</Ui>, men en ny sensor trenger koden. Hvis du lot feltet stå tomt, går sensoren i oppsettmodus igjen, så du kan skrive inn koden.</p>
+                                    <p>Siden viser <Ui>«Pair device»</Ui> fordi sensoren allerede har lagret et Wi-Fi-nettverk. På Wi-Fi-siden trykker du på <Ui>«Pair device»</Ui> for å komme tilbake hit.</p>
                                 </>
                             ),
                         },
