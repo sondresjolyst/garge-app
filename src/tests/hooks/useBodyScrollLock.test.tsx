@@ -71,6 +71,19 @@ describe('useBodyScrollLock', () => {
         expect(drag(backdrop)).toBe(false);
     });
 
+    it('lets a swipe from the screen edge through, so Safari can go back', () => {
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const backdrop = document.createElement('div');
+        document.body.appendChild(backdrop);
+        renderHook(() => useBodyScrollLock(true));
+
+        touch('touchstart', backdrop, 5, 300);
+        expect(touch('touchmove', backdrop, 80, 302)).toBe(false);
+        touch('touchstart', backdrop, window.innerWidth - 5, 300);
+        expect(touch('touchmove', backdrop, window.innerWidth - 80, 302)).toBe(false);
+        expect(drag(backdrop, 75, 2)).toBe(true);
+    });
+
     it('only hides the overflow with a mouse, so sticky headers stay put', () => {
         pointer(false);
         const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
