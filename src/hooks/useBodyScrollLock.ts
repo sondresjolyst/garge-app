@@ -17,10 +17,14 @@ let lockedPath = '';
 let previous: Pick<CSSStyleDeclaration, 'position' | 'top' | 'left' | 'right' | 'overflow'> | null = null;
 let previousOverscroll = '';
 
-// Fields and elements that scroll on their own keep their drags: caret moves, text selection and panel scrolling.
-function ownsDrag(target: EventTarget | null): boolean {
+let touchStartX = 0;
+let touchStartY = 0;
+
+// Elements that scroll on their own keep their drags. A single-line field keeps sideways drags, for caret
+// moves and text selection, but not up or down ones, which would pan the page above the keyboard.
+function ownsDrag(target: EventTarget | null, sideways: boolean): boolean {
     for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
-        if (el.matches('input, textarea, select, [contenteditable="true"]')) return true;
+        if (el.matches('input, select')) return sideways;
         const style = getComputedStyle(el);
         if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight) return true;
         if (/(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth) return true;
@@ -28,9 +32,18 @@ function ownsDrag(target: EventTarget | null): boolean {
     return false;
 }
 
+function onTouchStart(event: TouchEvent) {
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+}
+
 function onTouchMove(event: TouchEvent) {
     if (event.touches?.length > 1) return;
-    if (!ownsDrag(event.target)) event.preventDefault();
+    const touch = event.touches?.[0];
+    const sideways = !!touch && Math.abs(touch.clientX - touchStartX) > Math.abs(touch.clientY - touchStartY);
+    if (!ownsDrag(event.target, sideways)) event.preventDefault();
 }
 
 function publishVisualViewport() {
@@ -56,6 +69,7 @@ function lock() {
     }
     body.overflow = 'hidden';
     document.documentElement.style.overscrollBehavior = 'none';
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
     document.addEventListener('touchmove', onTouchMove, { passive: false });
     publishVisualViewport();
     window.visualViewport?.addEventListener('resize', publishVisualViewport);
@@ -66,6 +80,7 @@ function unlock() {
     const body = document.body.style;
     if (previous) Object.assign(body, previous);
     document.documentElement.style.overscrollBehavior = previousOverscroll;
+    document.removeEventListener('touchstart', onTouchStart);
     document.removeEventListener('touchmove', onTouchMove);
     window.visualViewport?.removeEventListener('resize', publishVisualViewport);
     window.visualViewport?.removeEventListener('scroll', publishVisualViewport);
