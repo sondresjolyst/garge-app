@@ -2,19 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
-function touch(type: string, target: Element, x: number, y: number) {
-    const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.defineProperty(event, 'touches', { value: [{ clientX: x, clientY: y }] });
-    target.dispatchEvent(event);
-    return event.defaultPrevented;
-}
-
-// Returns whether the drag was blocked.
-function drag(target: Element, dx = 0, dy = 40) {
-    touch('touchstart', target, 100, 100);
-    return touch('touchmove', target, 100 + dx, 100 + dy);
-}
-
 function pointer(coarse: boolean) {
     Object.defineProperty(window, 'matchMedia', {
         configurable: true,
@@ -55,20 +42,14 @@ describe('useBodyScrollLock', () => {
         expect(document.body.style.position).toBe('');
     });
 
-    it('blocks drags on the backdrop and up or down drags on a field, but not sideways drags on a field', () => {
+    it('turns off touch panning on the page while locked', () => {
+        pointer(true);
         vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-        const backdrop = document.createElement('div');
-        const input = document.createElement('input');
-        document.body.append(backdrop, input);
         const { unmount } = renderHook(() => useBodyScrollLock(true));
-
-        expect(drag(backdrop)).toBe(true);
-        expect(drag(input, 0, 40)).toBe(true);
-        expect(drag(input, 40, 5)).toBe(false);
-        expect(drag(input, 150, 100)).toBe(true);
+        expect(document.documentElement.style.touchAction).toBe('none');
 
         unmount();
-        expect(drag(backdrop)).toBe(false);
+        expect(document.documentElement.style.touchAction).toBe('');
     });
 
     it('only hides the overflow with a mouse, so sticky headers stay put', () => {
@@ -97,20 +78,34 @@ describe('useBodyScrollLock', () => {
         window.history.pushState({}, '', '/');
     });
 
-    it('lets an up or down drag on a field scroll the panel around it', () => {
+    it('turns off touch panning on a scroll area in a dialog until it has something to scroll', () => {
         pointer(true);
         vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
-        const panel = document.createElement('div');
-        panel.style.overflowY = 'auto';
-        Object.defineProperty(panel, 'scrollHeight', { value: 800 });
-        Object.defineProperty(panel, 'clientHeight', { value: 400 });
-        const select = document.createElement('select');
-        panel.append(select);
-        document.body.append(panel);
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        const empty = document.createElement('div');
+        empty.style.overflowY = 'auto';
+        const full = document.createElement('div');
+        full.style.overflowY = 'auto';
+        Object.defineProperty(full, 'scrollHeight', { value: 800 });
+        Object.defineProperty(full, 'clientHeight', { value: 400 });
+        dialog.append(empty, full);
+        document.body.append(dialog);
         const { unmount } = renderHook(() => useBodyScrollLock(true));
 
-        expect(drag(select, 0, 40)).toBe(false);
-        expect(drag(select, 30, 20)).toBe(false);
+        expect(empty.style.touchAction).toBe('none');
+        expect(full.style.touchAction).toBe('');
+
+        Object.defineProperty(empty, 'scrollHeight', { value: 900, configurable: true });
+        Object.defineProperty(empty, 'clientHeight', { value: 400, configurable: true });
+        window.dispatchEvent(new Event('resize'));
+        expect(empty.style.touchAction).toBe('');
+
+        Object.defineProperty(empty, 'scrollHeight', { value: 400, configurable: true });
+        window.dispatchEvent(new Event('resize'));
+        expect(empty.style.touchAction).toBe('none');
+
         unmount();
+        expect(empty.style.touchAction).toBe('');
     });
 });

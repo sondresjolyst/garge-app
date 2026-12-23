@@ -4,51 +4,55 @@ import { useEffect } from 'react';
 
 /**
  * Keeps the page behind a modal or drawer still while it is open, also on iPhone with the
- * keyboard up. On touch screens the body is fixed at its scroll offset, and one-finger drags
- * only move elements that scroll themselves. With a mouse, hiding the overflow is enough and
- * sticky headers stay in place. While locked, --visual-viewport-top and --visual-viewport-height
- * hold the visible area above the keyboard. Restores everything once no lock is active, so it
- * is safe to nest.
+ * keyboard up. On touch screens the body is fixed at its scroll offset. Touches pan nothing
+ * except elements that have something to scroll, which Safari reads from touch-action before
+ * the touch starts. Safari's edge swipe still goes back. With a mouse, hiding the overflow is
+ * enough and sticky headers stay in place. While locked, --visual-viewport-top and
+ * --visual-viewport-height hold the visible area above the keyboard. Restores everything once
+ * no lock is active, so it is safe to nest.
  */
 let lockCount = 0;
 let scrollY = 0;
 let fixedBody = false;
 let lockedPath = '';
 let previous: Pick<CSSStyleDeclaration, 'position' | 'top' | 'left' | 'right' | 'overflow'> | null = null;
-let previousOverscroll = '';
+let previousRoot: Pick<CSSStyleDeclaration, 'overscrollBehavior' | 'touchAction'> | null = null;
+let observer: MutationObserver | null = null;
 
-let touchStartX = 0;
-let touchStartY = 0;
+// Elements that can be scroll areas: Tailwind overflow classes or an inline overflow style.
+const SCROLLERS = '[class*="overflow-"], [style*="overflow"]';
 
-// Elements that scroll on their own keep their drags. A single-line field keeps sideways drags, for caret
-// moves and text selection. Other drags on it go to the panel around it, or are blocked, since they would
-// pan the page above the keyboard.
-function ownsDrag(target: EventTarget | null, sideways: boolean): boolean {
-    for (let el = target instanceof Element ? target : null; el && el !== document.body; el = el.parentElement) {
-        if (el.matches('input, select')) {
-            if (sideways) return true;
-            continue;
-        }
-        const style = getComputedStyle(el);
-        if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight) return true;
-        if (/(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth) return true;
-    }
-    return false;
+// Scroll areas in an open dialog with nothing to scroll, and the touch-action they had before.
+const idle = new Map<HTMLElement, string>();
+
+function canScroll(el: HTMLElement, style: CSSStyleDeclaration): boolean {
+    const y = /(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight;
+    const x = /(auto|scroll)/.test(style.overflowX) && el.scrollWidth > el.clientWidth;
+    return x || y;
 }
 
-function onTouchStart(event: TouchEvent) {
-    const touch = event.touches?.[0];
-    if (!touch) return;
-    touchStartX = touch.clientX;
-    touchStartY = touch.clientY;
-}
-
-function onTouchMove(event: TouchEvent) {
-    if (event.touches?.length > 1) return;
-    const touch = event.touches?.[0];
-    // Clearly sideways only, so a diagonal drag does not pan the page.
-    const sideways = !!touch && Math.abs(touch.clientX - touchStartX) > 2 * Math.abs(touch.clientY - touchStartY);
-    if (!ownsDrag(event.target, sideways)) event.preventDefault();
+// A scroll area resets touch-action for its content, so one with nothing to scroll would hand
+// the drag to the page. Those get touch-action none until they have content to scroll.
+function updateIdleScrollers() {
+    const seen = new Set<HTMLElement>();
+    const dialogs = document.querySelectorAll<HTMLElement>('[role=dialog]:not([aria-hidden=true]), [role=alertdialog]:not([aria-hidden=true])');
+    dialogs.forEach(dialog => {
+        [dialog, ...dialog.querySelectorAll<HTMLElement>(SCROLLERS)].forEach(el => {
+            const style = getComputedStyle(el);
+            if (!/(auto|scroll)/.test(style.overflowY + style.overflowX)) return;
+            if (canScroll(el, style)) return;
+            seen.add(el);
+            if (!idle.has(el)) {
+                idle.set(el, el.style.touchAction);
+                el.style.touchAction = 'none';
+            }
+        });
+    });
+    idle.forEach((before, el) => {
+        if (seen.has(el)) return;
+        el.style.touchAction = before;
+        idle.delete(el);
+    });
 }
 
 function publishVisualViewport() {
@@ -59,13 +63,19 @@ function publishVisualViewport() {
     root.setProperty('--visual-viewport-height', `${viewport.height}px`);
 }
 
+function onViewportChange() {
+    publishVisualViewport();
+    updateIdleScrollers();
+}
+
 function lock() {
     const body = document.body.style;
+    const root = document.documentElement.style;
     scrollY = window.scrollY;
     lockedPath = window.location.pathname;
     fixedBody = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     previous = { position: body.position, top: body.top, left: body.left, right: body.right, overflow: body.overflow };
-    previousOverscroll = document.documentElement.style.overscrollBehavior;
+    previousRoot = { overscrollBehavior: root.overscrollBehavior, touchAction: root.touchAction };
     if (fixedBody) {
         body.position = 'fixed';
         body.top = `-${scrollY}px`;
@@ -73,24 +83,33 @@ function lock() {
         body.right = '0';
     }
     body.overflow = 'hidden';
-    document.documentElement.style.overscrollBehavior = 'none';
-    document.addEventListener('touchstart', onTouchStart, { passive: true });
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    root.overscrollBehavior = 'none';
+    root.touchAction = 'none';
+    updateIdleScrollers();
+    observer = new MutationObserver(updateIdleScrollers);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'aria-hidden'] });
     publishVisualViewport();
-    window.visualViewport?.addEventListener('resize', publishVisualViewport);
+    window.visualViewport?.addEventListener('resize', onViewportChange);
     window.visualViewport?.addEventListener('scroll', publishVisualViewport);
+    window.addEventListener('resize', updateIdleScrollers);
+    document.addEventListener('touchend', updateIdleScrollers, { passive: true });
 }
 
 function unlock() {
     const body = document.body.style;
+    const root = document.documentElement.style;
     if (previous) Object.assign(body, previous);
-    document.documentElement.style.overscrollBehavior = previousOverscroll;
-    document.removeEventListener('touchstart', onTouchStart);
-    document.removeEventListener('touchmove', onTouchMove);
-    window.visualViewport?.removeEventListener('resize', publishVisualViewport);
+    if (previousRoot) Object.assign(root, previousRoot);
+    observer?.disconnect();
+    observer = null;
+    idle.forEach((before, el) => { el.style.touchAction = before; });
+    idle.clear();
+    window.visualViewport?.removeEventListener('resize', onViewportChange);
     window.visualViewport?.removeEventListener('scroll', publishVisualViewport);
-    document.documentElement.style.removeProperty('--visual-viewport-top');
-    document.documentElement.style.removeProperty('--visual-viewport-height');
+    window.removeEventListener('resize', updateIdleScrollers);
+    document.removeEventListener('touchend', updateIdleScrollers);
+    root.removeProperty('--visual-viewport-top');
+    root.removeProperty('--visual-viewport-height');
     // A lock that ends because a link moved on leaves the new page where the router put it.
     if (fixedBody && window.location.pathname === lockedPath) window.scrollTo(0, scrollY);
 }
