@@ -111,3 +111,12 @@ describe('DeviceDrawer rename', () => {
         expect(device.displayName).toBe('Garage socket')
     })
 })
+
+describe('DeviceDrawer scroll lock', () => {
+    it('locks the page behind while open', () => {
+        const { unmount } = render(<DeviceDrawer device={makeSocket()} onClose={() => {}} onRename={() => {}} />)
+        expect(document.body.style.overflow).toBe('hidden')
+        unmount()
+        expect(document.body.style.overflow).toBe('')
+    })
+})

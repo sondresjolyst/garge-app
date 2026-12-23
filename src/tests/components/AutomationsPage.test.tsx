@@ -208,3 +208,19 @@ describe('AutomationsPage paused rules', () => {
         expect(running).not.toHaveTextContent('does not run')
     })
 })
+
+describe('AutomationsPage rule form drawer', () => {
+    it('locks the page while open and closes on back', async () => {
+        navigation.searchParams = new URLSearchParams('sensorId=7&preset=charging')
+        render(<AutomationsPage />)
+        await waitFor(() => expect(screen.getByDisplayValue('Bike battery')).toBeDisabled())
+        const dialog = screen.getByRole('dialog', { hidden: true })
+        expect(dialog).toHaveAttribute('aria-hidden', 'false')
+        expect(document.body.style.overflow).toBe('hidden')
+
+        window.history.back()
+
+        await waitFor(() => expect(dialog).toHaveAttribute('aria-hidden', 'true'))
+        expect(document.body.style.overflow).toBe('')
+    })
+})
