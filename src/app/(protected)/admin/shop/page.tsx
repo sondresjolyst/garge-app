@@ -156,7 +156,7 @@ export default function AdminShopPage() {
                                 <li key={item.id} className="bg-gray-900/40 border border-gray-700/30 rounded-xl p-4 flex items-center justify-between gap-3">
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-sm font-semibold text-gray-100">{item.name}</span>
+                                            <span className="min-w-0 text-sm font-semibold text-gray-100 wrap-anywhere">{item.name}</span>
                                             <span className="text-xs font-medium text-sky-400">{formatNok(item.priceInOre)}</span>
                                             <span className="text-xs text-gray-600">
                                                 {item.stockCount === -1 ? 'Unlimited' : `${item.stockCount} in stock`}

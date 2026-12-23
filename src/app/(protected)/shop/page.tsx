@@ -186,7 +186,7 @@ export default function ShopPage() {
                                     )}
                                     <div className="flex-1 flex flex-col gap-3 p-4">
                                         <div className="flex-1">
-                                            <p className="text-sm font-semibold text-gray-100">{item.name}</p>
+                                            <p className="text-sm font-semibold text-gray-100 wrap-anywhere">{item.name}</p>
                                             <p className="text-lg font-bold text-sky-400 mt-1">
                                                 {formatNok(item.priceInOre * qty)}
                                                 <span className="text-xs font-normal text-gray-500 ml-1">{vatEnabled && VAT_LABEL}</span>

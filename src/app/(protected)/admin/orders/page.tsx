@@ -140,9 +140,9 @@ export default function AdminOrdersPage() {
 
                                         <ul className="space-y-0.5">
                                             {order.items.map(oi => (
-                                                <li key={oi.id} className="text-xs text-gray-400 flex justify-between">
-                                                    <span>{oi.shopItemName} × {oi.quantity}</span>
-                                                    <span>{formatNok(oi.priceAtPurchaseInOre * oi.quantity)}</span>
+                                                <li key={oi.id} className="text-xs text-gray-400 flex justify-between gap-3">
+                                                    <span className="min-w-0 wrap-anywhere">{oi.shopItemName} × {oi.quantity}</span>
+                                                    <span className="shrink-0 whitespace-nowrap">{formatNok(oi.priceAtPurchaseInOre * oi.quantity)}</span>
                                                 </li>
                                             ))}
                                         </ul>

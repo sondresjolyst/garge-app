@@ -98,9 +98,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
             <Section title="Items">
                 <ul className="space-y-1">
                     {order.items.map(oi => (
-                        <li key={oi.id} className="flex justify-between text-sm text-gray-300">
-                            <span>{oi.shopItemName} × {oi.quantity}</span>
-                            <span className="tabular-nums">{formatNok(oi.priceAtPurchaseInOre * oi.quantity)}</span>
+                        <li key={oi.id} className="flex justify-between gap-3 text-sm text-gray-300">
+                            <span className="min-w-0 wrap-anywhere">{oi.shopItemName} × {oi.quantity}</span>
+                            <span className="shrink-0 whitespace-nowrap tabular-nums">{formatNok(oi.priceAtPurchaseInOre * oi.quantity)}</span>
                         </li>
                     ))}
                 </ul>

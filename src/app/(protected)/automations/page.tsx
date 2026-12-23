@@ -404,7 +404,7 @@ const AutomationsPage: React.FC = () => {
                     {/* IF block */}
                     <div className="rounded-lg bg-gray-900/70 border border-gray-700/40 px-3 py-2.5">
                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest block mb-1">IF</span>
-                        <p className="text-sm text-gray-200 leading-snug">
+                        <p className="text-sm text-gray-200 leading-snug wrap-anywhere">
                             <span className="font-medium text-white">{sensorName}</span>
                             {' '}<span className="text-gray-400">{verb}</span>{' '}
                             <span className="font-semibold text-sky-400 font-mono">{rule.threshold}{unit ? ` ${unit}` : ''}</span>
@@ -429,7 +429,7 @@ const AutomationsPage: React.FC = () => {
                     {/* THEN block */}
                     <div className="rounded-lg bg-gray-900/70 border border-gray-700/40 px-3 py-2.5">
                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest block mb-1">THEN</span>
-                        <p className="text-sm text-gray-200 leading-snug">
+                        <p className="text-sm text-gray-200 leading-snug wrap-anywhere">
                             <span className={`font-semibold ${isOn ? 'text-green-400' : 'text-rose-400'}`}>Turn {isOn ? 'ON' : 'OFF'}</span>
                             {' '}{switchName}
                         </p>
