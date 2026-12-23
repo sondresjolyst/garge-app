@@ -16,6 +16,7 @@ let fixedBody = false;
 let lockedPath = '';
 let previous: Pick<CSSStyleDeclaration, 'position' | 'top' | 'left' | 'right' | 'overflow'> | null = null;
 let previousOverscroll = '';
+let previousTouchAction = '';
 
 let touchStartX = 0;
 let touchStartY = 0;
@@ -74,8 +75,9 @@ function lock() {
     }
     body.overflow = 'hidden';
     document.documentElement.style.overscrollBehavior = 'none';
-    document.addEventListener('touchstart', onTouchStart, { passive: true });
-    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    // Experiment: CSS instead of a touchmove listener. Elements that scroll reset touch-action for their content.
+    previousTouchAction = document.documentElement.style.touchAction;
+    document.documentElement.style.touchAction = 'none';
     publishVisualViewport();
     window.visualViewport?.addEventListener('resize', publishVisualViewport);
     window.visualViewport?.addEventListener('scroll', publishVisualViewport);
@@ -85,8 +87,7 @@ function unlock() {
     const body = document.body.style;
     if (previous) Object.assign(body, previous);
     document.documentElement.style.overscrollBehavior = previousOverscroll;
-    document.removeEventListener('touchstart', onTouchStart);
-    document.removeEventListener('touchmove', onTouchMove);
+    document.documentElement.style.touchAction = previousTouchAction;
     window.visualViewport?.removeEventListener('resize', publishVisualViewport);
     window.visualViewport?.removeEventListener('scroll', publishVisualViewport);
     document.documentElement.style.removeProperty('--visual-viewport-top');
