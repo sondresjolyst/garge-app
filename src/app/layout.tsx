@@ -6,6 +6,7 @@ import Navbar from './navbar';
 import Footer from './footer';
 import SessionProviderWrapper from './SessionProviderWrapper';
 import CookieBanner from '@/components/CookieBanner';
+import BottomNotices from '@/components/BottomNotices';
 import InstallPrompt from '@/components/InstallPrompt';
 import ZoomLock from '@/components/ZoomLock';
 import type { Metadata, Viewport } from "next";
@@ -52,10 +53,12 @@ export default async function Layout({
                         <Footer />
                         <FloatingNav />
                     </div>
-                    <CookieBanner />
-                    <InstallPrompt />
+                    <BottomNotices>
+                        <CookieBanner />
+                        <InstallPrompt />
+                    </BottomNotices>
                     <ZoomLock />
-                    <Toaster position="bottom-center" theme="dark" richColors />
+                    <Toaster position="bottom-center" theme="dark" richColors offset={{ bottom: '6rem' }} mobileOffset={{ bottom: '6rem' }} />
                 </SessionProviderWrapper>
             </body>
         </html>
