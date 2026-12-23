@@ -87,7 +87,7 @@ function lock() {
     root.touchAction = 'none';
     // Measurement only: ?lock=a sets touch-action none on every element in a dialog, ?lock=b also turns off text selection there.
     const variant = new URLSearchParams(window.location.search).get('lock') ?? window.localStorage.getItem('lockVariant');
-    if (variant === 'a' || variant === 'b') document.documentElement.dataset.lockVariant = variant;
+    if (variant === 'a' || variant === 'b' || variant === 'c') document.documentElement.dataset.lockVariant = variant;
     updateIdleScrollers();
     observer = new MutationObserver(updateIdleScrollers);
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'aria-hidden'] });

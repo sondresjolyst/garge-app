@@ -266,18 +266,18 @@ body {
 
 
 /* Measurement only, see useBodyScrollLock. */
-html[data-lock-variant] [role=dialog] *,
-html[data-lock-variant] [role=alertdialog] * {
+html:is([data-lock-variant="a"], [data-lock-variant="b"]) [role=dialog] *,
+html:is([data-lock-variant="a"], [data-lock-variant="b"]) [role=alertdialog] * {
     touch-action: none;
 }
-html[data-lock-variant] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll) * {
+html:is([data-lock-variant="a"], [data-lock-variant="b"]) :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll) * {
     touch-action: auto;
 }
-html[data-lock-variant] :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll)[style*="touch-action: none"] * {
+html:is([data-lock-variant="a"], [data-lock-variant="b"]) :is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll)[style*="touch-action: none"] * {
     touch-action: none;
 }
-html[data-lock-variant="b"] [role=dialog] :not(input, textarea, select),
-html[data-lock-variant="b"] [role=alertdialog] :not(input, textarea, select) {
+html:is([data-lock-variant="b"], [data-lock-variant="c"]) [role=dialog] :not(input, textarea, select),
+html:is([data-lock-variant="b"], [data-lock-variant="c"]) [role=alertdialog] :not(input, textarea, select) {
     -webkit-user-select: none;
     user-select: none;
 }
