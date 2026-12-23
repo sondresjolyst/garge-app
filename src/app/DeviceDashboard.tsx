@@ -119,7 +119,7 @@ const DeviceCard: React.FC<{ device: UnifiedDevice; gargeSecurity: boolean; onCl
     return (
         <button
             onClick={onClick}
-            className={`bg-gray-800/60 border border-gray-700/40 border-t-2 ${accent} rounded-2xl backdrop-blur-sm shadow-md p-4 cursor-pointer hover:bg-gray-700/60 hover:border-gray-600/50 hover:shadow-lg transition-all duration-200 active:scale-[0.97] flex flex-col gap-3 text-left w-full min-h-[148px]`}
+            className={`bg-gray-800/60 border border-gray-700/40 border-t-2 ${accent} rounded-2xl backdrop-blur-sm shadow-md p-4 cursor-pointer hover:bg-gray-700/60 hover:border-gray-600/50 hover:shadow-lg transition-all duration-200 active:scale-[0.97] flex flex-col items-stretch gap-3 text-left w-full min-h-[148px]`}
         >
             {/* Top: icon + active dot */}
             <div className="flex items-start justify-between">
@@ -154,8 +154,8 @@ const DeviceCard: React.FC<{ device: UnifiedDevice; gargeSecurity: boolean; onCl
             </div>
 
             {/* Name + type */}
-            <div className="flex-1">
-                <p className="font-semibold text-gray-100 text-sm leading-snug line-clamp-2">{device.displayName}</p>
+            <div className="flex-1 min-w-0">
+                <p className="font-semibold text-gray-100 text-sm leading-snug line-clamp-2 wrap-anywhere">{device.displayName}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{cfg.label}</p>
             </div>
 
