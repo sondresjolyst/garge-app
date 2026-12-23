@@ -45,6 +45,8 @@ export default function DatePicker({ id, value, onChange, className, showTime = 
             className={className}
             popperPlacement="bottom-start"
             popperProps={{ strategy: 'fixed' }}
+            // The calendar is the input, so phones show no keyboard over it.
+            customInput={<input type="text" inputMode="none" />}
         />
     )
 }
