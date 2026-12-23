@@ -78,7 +78,7 @@ export const content: HelpContent = {
                             </>
                         ),
                         images: [
-                            { src: '/help/setup-page-en.png', width: 660, height: 650, alt: 'The sensor’s Wi-Fi Setup page', caption: 'The setup page on your phone.' },
+                            { src: '/help/setup-page-en.png', width: 692, height: 878, alt: 'The sensor’s Wi-Fi Setup page', caption: 'The setup page on your phone.' },
                         ],
                     },
                     {
@@ -157,7 +157,7 @@ export const content: HelpContent = {
                                         <li>Select <Ui>“Pair”</Ui>.</li>
                                     </Steps>
                                     <p>To choose another network, select <Ui>“Change Wi-Fi”</Ui> instead.</p>
-                                    <p>The page shows <Ui>“Pair device”</Ui> because the sensor already has a Wi-Fi network saved. The first setup page says <Ui>“Pairing code (optional)”</Ui>, but a new sensor needs the code. If you left it empty, the sensor goes into setup mode again so you can enter it.</p>
+                                    <p>The page shows <Ui>“Pair device”</Ui> because the sensor already has a Wi-Fi network saved. On the Wi-Fi page, select <Ui>“Pair device”</Ui> to come back here.</p>
                                 </>
                             ),
                         },
