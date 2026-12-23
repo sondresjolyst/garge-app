@@ -150,4 +150,42 @@ describe('useBackToClose', () => {
         expect(go).not.toHaveBeenCalled();
         go.mockRestore();
     });
+
+    describe('without a user gesture', () => {
+        const activation = { isActive: false };
+        afterEach(() => {
+            Reflect.deleteProperty(navigator, 'userActivation');
+        });
+
+        it('adds the entry on the next tap', async () => {
+            Object.defineProperty(navigator, 'userActivation', { value: activation, configurable: true });
+            activation.isActive = false;
+            const onClose = vi.fn();
+            renderHook(() => useBackToClose(true, onClose));
+            expect(overlayState()).toBeUndefined();
+
+            activation.isActive = true;
+            document.body.click();
+            expect(overlayState()).toBeDefined();
+
+            await goBack();
+            expect(onClose).toHaveBeenCalledTimes(1);
+        });
+
+        it('adds no entry when closed before any tap', async () => {
+            Object.defineProperty(navigator, 'userActivation', { value: activation, configurable: true });
+            activation.isActive = false;
+            const go = vi.spyOn(window.history, 'go');
+            const { rerender } = renderHook(({ open }) => useBackToClose(open, vi.fn()), { initialProps: { open: true } });
+
+            rerender({ open: false });
+            activation.isActive = true;
+            document.body.click();
+            await Promise.resolve();
+
+            expect(overlayState()).toBeUndefined();
+            expect(go).not.toHaveBeenCalled();
+            go.mockRestore();
+        });
+    });
 });
