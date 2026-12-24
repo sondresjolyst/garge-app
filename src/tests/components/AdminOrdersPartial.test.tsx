@@ -12,7 +12,7 @@ import AdminOrdersPage from '@/app/(protected)/admin/orders/page'
 
 const order = (over: Partial<AdminOrder>): AdminOrder => ({
     id: 1, userId: 'u', vippsOrderId: 'garge-order-000001', status: 'Reserved', totalInOre: 10000,
-    capturedInOre: 0, refundedInOre: 0, shippingAddress: null, shippedAt: null, hasInvoice: false, isTest: false,
+    capturedInOre: 0, refundedInOre: 0, shippingAddress: null, shippedAt: null, hasInvoice: false, hasInvoicePdf: false, isTest: false,
     items: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     userEmail: 'ada@example.com', userName: 'Ada', ...over,
 })

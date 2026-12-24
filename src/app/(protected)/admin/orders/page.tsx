@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeftIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ArrowDownTrayIcon, DocumentPlusIcon } from '@heroicons/react/24/outline';
 import Section from '@/components/Section';
 import LoadingDots from '@/components/LoadingDots';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -32,11 +32,18 @@ export default function AdminOrdersPage() {
     const [captureTarget, setCaptureTarget] = useState<AdminOrder | null>(null);
     const [cancelTarget, setCancelTarget] = useState<AdminOrder | null>(null);
     const [refundTarget, setRefundTarget] = useState<AdminOrder | null>(null);
+    const [makingPdf, setMakingPdf] = useState<ReadonlySet<number>>(new Set());
+    // Set at once on a click, before the next render, so a second click in the same tick is ignored.
+    const pdfInFlight = useRef(new Set<number>());
+    // Only the latest orders request may set the list, so an older answer that arrives last is dropped.
+    const ordersRequest = useRef(0);
 
     useEffect(() => {
         async function load() {
+            const request = ++ordersRequest.current;
             try {
-                setOrders(await ShopService.getAllOrders());
+                const loaded = await ShopService.getAllOrders();
+                if (request === ordersRequest.current) setOrders(loaded);
             } catch (err) {
                 toast.error(formatApiError(err, 'Failed to load orders'));
             } finally {
@@ -45,6 +52,16 @@ export default function AdminOrdersPage() {
         }
         load();
     }, []);
+
+    async function reloadOrders() {
+        const request = ++ordersRequest.current;
+        try {
+            const loaded = await ShopService.getAllOrders();
+            if (request === ordersRequest.current) setOrders(loaded);
+        } catch (err) {
+            toast.error(formatApiError(err, 'Failed to reload orders'));
+        }
+    }
 
     async function runOrderAction(
         target: AdminOrder | null,
@@ -82,6 +99,27 @@ export default function AdminOrdersPage() {
         }
     }
 
+    async function handleMakeInvoicePdf(orderId: number) {
+        if (pdfInFlight.current.has(orderId)) return;
+        pdfInFlight.current.add(orderId);
+        setMakingPdf(prev => new Set(prev).add(orderId));
+        try {
+            const result = await ShopService.makeInvoicePdf(orderId);
+            if (result.outcome === 'made') toast.success(`Invoice PDF made for order #${orderId}`);
+            else toast.info(result.message);
+            await reloadOrders();
+        } catch (err) {
+            toast.error(formatApiError(err, 'Failed to make invoice PDF'));
+        } finally {
+            pdfInFlight.current.delete(orderId);
+            setMakingPdf(prev => {
+                const next = new Set(prev);
+                next.delete(orderId);
+                return next;
+            });
+        }
+    }
+
     return (
         <div className="max-w-7xl mx-auto px-4 py-6 space-y-5 pb-32">
             <div className="flex items-center gap-3">
@@ -103,6 +141,10 @@ export default function AdminOrdersPage() {
                                 const reserved = order.status === 'Reserved';
                                 const countdown = reserved ? reservationCountdown(order.createdAt) : null;
                                 const partial = partialAmountNote(order);
+                                // An API without hasInvoicePdf gets Download on hasInvoice, as before, and never Make invoice PDF.
+                                const pdfStored = order.hasInvoicePdf ?? order.hasInvoice;
+                                const pdfMissing = order.status === 'Paid' && order.hasInvoicePdf === false;
+                                const busy = makingPdf.has(order.id);
                                 return (
                                     <li key={order.id} className="bg-gray-900/40 border border-gray-700/30 rounded-xl p-4 space-y-3">
                                         <div className="flex items-start justify-between gap-3">
@@ -182,7 +224,7 @@ export default function AdminOrdersPage() {
                                             </div>
                                         )}
 
-                                        {order.hasInvoice && (
+                                        {pdfStored && (
                                             <div className="flex pt-1">
                                                 <button
                                                     onClick={() => handleDownloadInvoice(order.id)}
@@ -190,6 +232,24 @@ export default function AdminOrdersPage() {
                                                 >
                                                     <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden />
                                                     Download invoice
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {pdfMissing && (
+                                            <div className="flex pt-1">
+                                                <button
+                                                    onClick={() => handleMakeInvoicePdf(order.id)}
+                                                    aria-disabled={busy}
+                                                    aria-busy={busy}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-800/60 hover:bg-gray-700/80 border border-gray-700/50 text-gray-300 text-xs rounded-lg transition-colors aria-disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:hover:bg-gray-800/60"
+                                                >
+                                                    <DocumentPlusIcon className="h-3.5 w-3.5" aria-hidden />
+                                                    {/* Both labels share one cell, so the button keeps the width of the longer one. */}
+                                                    <span className="grid text-left">
+                                                        <span className="col-start-1 row-start-1">{busy ? 'Making PDF…' : 'Make invoice PDF'}</span>
+                                                        <span className="col-start-1 row-start-1 invisible" aria-hidden>Make invoice PDF</span>
+                                                    </span>
                                                 </button>
                                             </div>
                                         )}

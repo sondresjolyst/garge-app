@@ -9,20 +9,20 @@ function reservedOrder(opts: {
         id: opts.id, userId: 'user-1', userEmail: 'buyer@example.com', userName: 'Buyer Bob',
         vippsOrderId: String(opts.id), status: 'Reserved', totalInOre: 50000,
         shippingAddress: 'Testgata 1', shippedAt: null,
-        hasInvoice: false, isTest: opts.isTest ?? false,
+        hasInvoice: false, hasInvoicePdf: false, isTest: opts.isTest ?? false,
         items: [{ id: 1, shopItemId: 1, shopItemName: 'Sensor', quantity: 1, priceAtPurchaseInOre: 50000 }],
         createdAt: created.toISOString(),
         updatedAt: created.toISOString(),
     }
 }
 
-function paidOrder(opts: { id: number; hasInvoice: boolean }): unknown {
+function paidOrder(opts: { id: number; hasInvoice: boolean; hasInvoicePdf?: boolean }): unknown {
     const created = new Date()
     return {
         id: opts.id, userId: 'user-1', userEmail: 'buyer@example.com', userName: 'Buyer Bob',
         vippsOrderId: String(opts.id), status: 'Paid', totalInOre: 50000,
         shippingAddress: 'Testgata 1', shippedAt: created.toISOString(),
-        hasInvoice: opts.hasInvoice, isTest: false,
+        hasInvoice: opts.hasInvoice, hasInvoicePdf: opts.hasInvoicePdf ?? opts.hasInvoice, isTest: false,
         items: [{ id: 1, shopItemId: 1, shopItemName: 'Sensor', quantity: 1, priceAtPurchaseInOre: 50000 }],
         createdAt: created.toISOString(),
         updatedAt: created.toISOString(),
@@ -98,5 +98,23 @@ test.describe('Admin orders page', () => {
     test('Paid order without invoice hides Download invoice button', async ({ page }) => {
         await setup(page, [paidOrder({ id: 8, hasInvoice: false })])
         await expect(page.getByRole('button', { name: /download invoice/i })).toHaveCount(0)
+    })
+
+    test('Make invoice PDF turns into Download invoice once the PDF is made', async ({ page }) => {
+        let pdfMade = false
+        await mockSession(page, adminUser)
+        await page.route('**/shop/orders', route => route.fulfill({
+            contentType: 'application/json',
+            body: JSON.stringify([paidOrder({ id: 9, hasInvoice: true, hasInvoicePdf: pdfMade })]),
+        }))
+        await page.route('**/shop/orders/9/invoice/regenerate', route => {
+            pdfMade = true
+            return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ invoiceId: 3 }) })
+        })
+        await page.goto('/admin/orders')
+
+        await expect(page.getByRole('button', { name: /download invoice/i })).toHaveCount(0)
+        await page.getByRole('button', { name: 'Make invoice PDF' }).click()
+        await expect(page.getByRole('button', { name: /download invoice/i })).toBeVisible()
     })
 })

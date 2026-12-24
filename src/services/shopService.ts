@@ -1,3 +1,4 @@
+import axios from 'axios';
 import axiosInstance from '@/services/axiosInstance';
 import { formatApiError } from '@/lib/errorMessages';
 
@@ -55,7 +56,14 @@ export interface Order {
 export interface AdminOrder extends Order {
     userEmail: string;
     userName: string;
+    /** True when the invoice exists and its PDF is stored. Absent from an API older than this field. */
+    hasInvoicePdf?: boolean;
 }
+
+/** The answer to making a missing invoice PDF. `stored` means the PDF was already there. */
+export type MakeInvoicePdfResult =
+    | { outcome: 'made'; invoiceId: number }
+    | { outcome: 'stored'; message: string };
 
 export interface CheckoutPayload {
     items: { shopItemId: number; quantity: number }[];
@@ -176,6 +184,22 @@ const ShopService = {
             URL.revokeObjectURL(url);
         } catch (error: unknown) {
             throw new Error(formatApiError(error, 'Failed to download invoice'));
+        }
+    },
+
+    /**
+     * Makes the PDF of an order's invoice when it is missing, and the invoice too when the order has none.
+     * A 409 means the PDF is already stored. Any other failure throws the axios error as it is.
+     */
+    async makeInvoicePdf(orderId: number): Promise<MakeInvoicePdfResult> {
+        try {
+            const res = await axiosInstance.post<{ invoiceId: number }>(`/shop/orders/${orderId}/invoice/regenerate`);
+            return { outcome: 'made', invoiceId: res.data.invoiceId };
+        } catch (error: unknown) {
+            if (axios.isAxiosError(error) && error.response?.status === 409) {
+                return { outcome: 'stored', message: formatApiError(error, 'The invoice PDF is already stored.') };
+            }
+            throw error;
         }
     },
 };
