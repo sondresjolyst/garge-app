@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.33.0](https://github.com/sondresjolyst/garge-app/compare/v1.32.1...v1.33.0) (2026-12-24)
+
+
+### Features
+
+* **admin:** clear a waiting agreement stop on the subscriptions page ([#754](https://github.com/sondresjolyst/garge-app/issues/754)) ([a6696a0](https://github.com/sondresjolyst/garge-app/commit/a6696a04e2621421519f02cead9d72c41f068e3a)), closes [#717](https://github.com/sondresjolyst/garge-app/issues/717)
+* **ui:** open overlays with text fields as full-screen views on phones ([#759](https://github.com/sondresjolyst/garge-app/issues/759)) ([1feeb2c](https://github.com/sondresjolyst/garge-app/commit/1feeb2ca9bd8f67b76db0dabb17806610609f46d)), closes [#742](https://github.com/sondresjolyst/garge-app/issues/742)
+
+
+### Bug Fixes
+
+* **back:** close an overlay opened after a link with one step back ([#757](https://github.com/sondresjolyst/garge-app/issues/757)) ([86e7233](https://github.com/sondresjolyst/garge-app/commit/86e72334e835be9e8c009867aa06814cd86fffbc)), closes [#755](https://github.com/sondresjolyst/garge-app/issues/755)
+* **dashboard:** fit device cards to their column on iOS 18 ([#734](https://github.com/sondresjolyst/garge-app/issues/734)) ([eb9efb2](https://github.com/sondresjolyst/garge-app/commit/eb9efb23e5b35a3e44a481e29bd755ac43be9dbb)), closes [#733](https://github.com/sondresjolyst/garge-app/issues/733)
+* **date-picker:** open the calendar without the phone keyboard ([#752](https://github.com/sondresjolyst/garge-app/issues/752)) ([69a95b4](https://github.com/sondresjolyst/garge-app/commit/69a95b4166487cc795cf18b943e6d63de55b3234)), closes [#743](https://github.com/sondresjolyst/garge-app/issues/743)
+* **drawers:** lock page scroll behind drawers and close the rule form on back ([#746](https://github.com/sondresjolyst/garge-app/issues/746)) ([405cc49](https://github.com/sondresjolyst/garge-app/commit/405cc499d2b2ddb4496157d7bca6d56cc5765159)), closes [#738](https://github.com/sondresjolyst/garge-app/issues/738) [#739](https://github.com/sondresjolyst/garge-app/issues/739)
+* **forms:** give selects and date fields the app's padding and height on iOS 18 ([#753](https://github.com/sondresjolyst/garge-app/issues/753)) ([d01bda6](https://github.com/sondresjolyst/garge-app/commit/d01bda6f52a279ebb583c7922804d7bd656a4a2e)), closes [#740](https://github.com/sondresjolyst/garge-app/issues/740)
+* **layout:** keep the cart button and toasts clear of the bottom notices and nav ([#750](https://github.com/sondresjolyst/garge-app/issues/750)) ([710e5c4](https://github.com/sondresjolyst/garge-app/commit/710e5c4cada56ae54d6f1c1f48486f3c6ad0ff3d)), closes [#741](https://github.com/sondresjolyst/garge-app/issues/741) [#745](https://github.com/sondresjolyst/garge-app/issues/745)
+* **layout:** wrap long names inside cards and rows ([#749](https://github.com/sondresjolyst/garge-app/issues/749)) ([d8085c2](https://github.com/sondresjolyst/garge-app/commit/d8085c280034f2e178e7a5c307a06211d7486488)), closes [#744](https://github.com/sondresjolyst/garge-app/issues/744)
+* **modals:** keep the page still and the modal above the keyboard on iPhone ([#756](https://github.com/sondresjolyst/garge-app/issues/756)) ([ab396b6](https://github.com/sondresjolyst/garge-app/commit/ab396b64f62be6e67edc084deabd06061872a64a)), closes [#742](https://github.com/sondresjolyst/garge-app/issues/742)
+* **overlays:** close an overlay opened on page load with back after the first tap ([#748](https://github.com/sondresjolyst/garge-app/issues/748)) ([988fc05](https://github.com/sondresjolyst/garge-app/commit/988fc0592a5aec9dc13410b78340b24e42db489e)), closes [#747](https://github.com/sondresjolyst/garge-app/issues/747)
+
 ## [1.32.1](https://github.com/sondresjolyst/garge-app/compare/v1.32.0...v1.32.1) (2026-12-23)
 
 
