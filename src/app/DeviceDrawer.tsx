@@ -23,6 +23,8 @@ import ActivitiesSection from '@/components/ActivitiesSection';
 import type { UnifiedDevice } from './DeviceDashboard';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { usePhoneView } from '@/hooks/usePhoneView';
+import PhoneView from '@/components/PhoneView';
 import { Toggle } from '@sjolystinnovation/app-kit/ui';
 
 const TimeSeriesChart = dynamic(() => import('@/components/TimeSeriesChart'), { ssr: false });
@@ -499,13 +501,17 @@ const DeviceDrawer: React.FC<DeviceDrawerProps> = ({ device, onClose, onRename, 
         return () => cancelAnimationFrame(frame);
     }, []);
 
+    const phoneView = usePhoneView(true);
+
+    // The side panel slides out before it unmounts. The phone view has no slide.
     const handleClose = useCallback(() => {
+        if (phoneView) { onClose(); return; }
         setVisible(false);
         setTimeout(onClose, 280);
-    }, [onClose]);
+    }, [onClose, phoneView]);
 
     useBackToClose(true, handleClose);
-    useBodyScrollLock(true);
+    useBodyScrollLock(!phoneView);
 
     useEffect(() => {
         const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') handleClose(); };
@@ -591,21 +597,8 @@ const DeviceDrawer: React.FC<DeviceDrawerProps> = ({ device, onClose, onRename, 
         }
     };
 
-    return (
+    const content = (
         <>
-            {/* Backdrop */}
-            <div
-                className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}
-                onClick={handleClose}
-            />
-
-            {/* Drawer */}
-            <div
-                role="dialog"
-                aria-modal={visible ? 'true' : undefined}
-                aria-hidden={!visible}
-                className={`fixed right-0 top-0 h-full w-full max-w-md bg-gray-950/98 backdrop-blur-xl border-l border-gray-700/50 z-50 overflow-y-auto shadow-2xl transition-transform duration-300 ease-out ${visible ? 'translate-x-0' : 'translate-x-full'}`}
-            >
 
                 {/* Sticky header */}
                 <div className="sticky top-0 bg-gray-950/95 backdrop-blur-xl border-b border-gray-800/60 px-5 py-4 flex items-center gap-3 z-20">
@@ -898,6 +891,27 @@ const DeviceDrawer: React.FC<DeviceDrawerProps> = ({ device, onClose, onRename, 
                     )}
 
                 </div>
+        </>
+    );
+
+    if (phoneView) return <PhoneView label={device.displayName} background="bg-gray-950">{content}</PhoneView>;
+
+    return (
+        <>
+            {/* Backdrop */}
+            <div
+                className={`fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300 ${visible ? 'opacity-100' : 'opacity-0'}`}
+                onClick={handleClose}
+            />
+
+            {/* Drawer */}
+            <div
+                role="dialog"
+                aria-modal={visible ? 'true' : undefined}
+                aria-hidden={!visible}
+                className={`fixed right-0 top-0 h-full w-full max-w-md bg-gray-950/98 backdrop-blur-xl border-l border-gray-700/50 z-50 overflow-y-auto shadow-2xl transition-transform duration-300 ease-out ${visible ? 'translate-x-0' : 'translate-x-full'}`}
+            >
+                {content}
             </div>
         </>
     );

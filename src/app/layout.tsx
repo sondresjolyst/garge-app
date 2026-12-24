@@ -45,7 +45,7 @@ export default async function Layout({
             <Script src='/register-sw.js' />
             <body className={`bg-gray-900 text-gray-200 font-sans ${jetMono.variable}`}>
                 <SessionProviderWrapper initialBranding={branding ?? undefined}>
-                    <div className="min-h-screen flex flex-col">
+                    <div data-app-shell className="min-h-screen flex flex-col">
                         <Navbar />
                         <main className="flex-1 pb-28">
                             <Content>{children}</Content>

@@ -94,6 +94,8 @@ const ShareDeviceModal: React.FC<ShareDeviceModalProps> = ({
             onClose={onClose}
             closable={!submitting}
             labelledBy="share-modal-title"
+            phoneView
+            phoneViewClassName="px-6 py-6"
             containerClassName="fixed inset-0 z-[200] flex items-center justify-center px-4"
             withBackdropElement
             backdropClassName="absolute inset-0 bg-black/60 backdrop-blur-sm"

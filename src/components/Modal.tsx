@@ -1,9 +1,12 @@
 'use client';
 
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useEscapeKey } from '@/lib/useEscapeKey';
 import { useBackToClose } from '@/lib/useBackToClose';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { usePhoneView } from '@/hooks/usePhoneView';
+import PhoneView from './PhoneView';
 
 export interface ModalProps {
     /** Whether the modal is rendered. When false, nothing is mounted. */
@@ -29,6 +32,10 @@ export interface ModalProps {
     withBackdropElement?: boolean;
     /** Extra classes for the standalone backdrop element (only when withBackdropElement). */
     backdropClassName?: string;
+    /** Opens as a full-screen view on phones, for modals with text fields. See usePhoneView. */
+    phoneView?: boolean;
+    /** Tailwind classes for the box that holds `children` in the phone view. */
+    phoneViewClassName?: string;
 }
 
 /**
@@ -49,22 +56,33 @@ const Modal: React.FC<ModalProps> = ({
     panelClassName = '',
     withBackdropElement = false,
     backdropClassName = '',
+    phoneView = false,
+    phoneViewClassName = 'px-5 py-6',
 }) => {
     useEscapeKey(open && closable, onClose);
     useBackToClose(open, onClose, closable);
-    useBodyScrollLock(open);
+    const asView = usePhoneView(open && phoneView);
+    useBodyScrollLock(open && !asView);
 
     if (!open) return null;
 
+    if (asView) {
+        return (
+            <PhoneView role={role} labelledBy={labelledBy}>
+                <div className={phoneViewClassName}>{children}</div>
+            </PhoneView>
+        );
+    }
+
     const handleBackdrop = () => { if (closable) onClose(); };
 
-    return (
+    // On the body, so it also shows over a phone view, which hides the app it was opened from.
+    return createPortal(
         <div
             role={role}
             aria-modal="true"
             aria-labelledby={labelledBy}
-            // Covers only the area above the phone keyboard, so the panel's buttons stay in view.
-            className={`${containerClassName} top-[var(--visual-viewport-top,0px)] bottom-auto h-[var(--visual-viewport-height,100%)]`}
+            className={containerClassName}
         >
             {withBackdropElement ? (
                 <div className={backdropClassName} aria-hidden onClick={handleBackdrop} />
@@ -74,7 +92,8 @@ const Modal: React.FC<ModalProps> = ({
             <div className={panelClassName}>
                 {children}
             </div>
-        </div>
+        </div>,
+        document.body,
     );
 };
 

@@ -82,6 +82,8 @@ export default function CartDrawer({
             onClose={onClose}
             closable={!submitting}
             labelledBy="cart-drawer-title"
+            phoneView
+            phoneViewClassName="flex flex-col min-h-dvh"
             containerClassName="fixed inset-0 z-50"
             backdropClassName="absolute inset-0 bg-black/60 backdrop-blur-sm"
             panelClassName="absolute inset-y-0 right-0 w-full max-w-md bg-gray-900 border-l border-gray-700/60 shadow-2xl flex flex-col"

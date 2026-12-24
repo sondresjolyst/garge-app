@@ -883,11 +883,13 @@ const SetupWizard: React.FC<WizardProps> = ({ onClose, prefillSensor, initialSte
         <Modal
             open
             onClose={onClose}
+            phoneView
+            phoneViewClassName="flex flex-col min-h-dvh"
             containerClassName="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/60 backdrop-blur-sm"
             panelClassName="relative w-full sm:max-w-md max-h-[90dvh] sm:max-h-[85vh] flex flex-col bg-gray-900 border border-gray-700/50 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
         >
                 {/* Drag handle — mobile only */}
-                <div className="sm:hidden flex justify-center pt-3 pb-1 flex-shrink-0">
+                <div className="sm:hidden [[data-phone-view-root]_&]:hidden flex justify-center pt-3 pb-1 flex-shrink-0">
                     <div className="w-10 h-1 rounded-full bg-gray-700" />
                 </div>
 
