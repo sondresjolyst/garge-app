@@ -93,6 +93,21 @@ describe('usePhoneView', () => {
         expect(document.documentElement.dataset.phoneView).toBeUndefined();
     });
 
+    it('puts a view back at its own offset when a view opened over it closes', () => {
+        screen(true);
+        const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        Object.defineProperty(window, 'scrollY', { value: 480, configurable: true });
+        const first = renderHook(() => usePhoneView(true));
+        Object.defineProperty(window, 'scrollY', { value: 600, configurable: true });
+        const second = renderHook(() => usePhoneView(true));
+        expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+
+        second.unmount();
+        expect(scrollTo).toHaveBeenLastCalledWith(0, 600);
+        first.unmount();
+        expect(scrollTo).toHaveBeenLastCalledWith(0, 480);
+    });
+
     it('leaves the new page where it is when a link closed the view', () => {
         screen(true);
         Object.defineProperty(window, 'scrollY', { value: 480, configurable: true });

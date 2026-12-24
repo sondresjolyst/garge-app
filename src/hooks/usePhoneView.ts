@@ -20,7 +20,6 @@ export function useIsPhone(): boolean {
 }
 
 let viewCount = 0;
-let scrollY = 0;
 let viewPath = '';
 let restoration: ScrollRestoration = 'auto';
 let restoreTimer = 0;
@@ -57,23 +56,27 @@ export function usePhoneView(open: boolean): boolean {
     // Before paint, so the app never shows next to the view.
     useLayoutEffect(() => {
         if (!active) return;
+        // The offset of the page or view below, put back when this view closes.
+        const below = window.scrollY;
         if (viewCount === 0) {
-            scrollY = window.scrollY;
             viewPath = window.location.pathname;
             window.removeEventListener('popstate', onStepBack);
             window.clearTimeout(restoreTimer);
             if (window.history.scrollRestoration !== 'manual') restoration = window.history.scrollRestoration;
             window.history.scrollRestoration = 'manual';
             document.documentElement.dataset.phoneView = '';
-            window.scrollTo(0, 0);
         }
+        window.scrollTo(0, 0);
         viewCount++;
         return () => {
             viewCount--;
-            if (viewCount > 0) return;
+            if (viewCount > 0) {
+                window.scrollTo(0, below);
+                return;
+            }
             delete document.documentElement.dataset.phoneView;
             // A view that closes because a link moved on leaves the new page where the router put it.
-            if (window.location.pathname === viewPath) window.scrollTo(0, scrollY);
+            if (window.location.pathname === viewPath) window.scrollTo(0, below);
             window.addEventListener('popstate', onStepBack, { once: true });
             restoreTimer = window.setTimeout(restoreScrollRestoration, 1000);
         };

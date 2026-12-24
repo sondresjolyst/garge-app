@@ -894,7 +894,7 @@ const DeviceDrawer: React.FC<DeviceDrawerProps> = ({ device, onClose, onRename, 
         </>
     );
 
-    if (phoneView) return <PhoneView>{content}</PhoneView>;
+    if (phoneView) return <PhoneView label={device.displayName} background="bg-gray-950">{content}</PhoneView>;
 
     return (
         <>
