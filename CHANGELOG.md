@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.34.0](https://github.com/sondresjolyst/garge-app/compare/v1.33.0...v1.34.0) (2026-12-24)
+
+
+### Features
+
+* **admin:** make a missing order invoice PDF from the orders page ([#762](https://github.com/sondresjolyst/garge-app/issues/762)) ([049b918](https://github.com/sondresjolyst/garge-app/commit/049b91815e0f95dd95f49a5c05afe3f76547baa0))
+
+
+### Bug Fixes
+
+* **shop:** add a close button to the payment window ([#760](https://github.com/sondresjolyst/garge-app/issues/760)) ([6e1e2e4](https://github.com/sondresjolyst/garge-app/commit/6e1e2e45ba466582121d5b87c08d989dd78f3202))
+
 ## [1.33.0](https://github.com/sondresjolyst/garge-app/compare/v1.32.1...v1.33.0) (2026-12-24)
 
 
