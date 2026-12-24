@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { usePhoneView } from '@/hooks/usePhoneView';
+
+let onScreenChange: (() => void) | null = null;
 
 function screen(phone: boolean) {
     Object.defineProperty(window, 'matchMedia', {
@@ -8,7 +10,7 @@ function screen(phone: boolean) {
         value: (query: string) => ({
             matches: phone && query.includes('max-width'),
             media: query,
-            addEventListener: () => {},
+            addEventListener: (_: string, listener: () => void) => { onScreenChange = listener; },
             removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     });
@@ -50,6 +52,22 @@ describe('usePhoneView', () => {
         vi.runAllTimers();
         expect(window.history.scrollRestoration).toBe('auto');
         vi.useRealTimers();
+    });
+
+    it('stays a view when the phone is turned to a wider screen, until it closes', () => {
+        screen(true);
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const { result, rerender } = renderHook(({ open }) => usePhoneView(open), { initialProps: { open: true } });
+        expect(result.current).toBe(true);
+
+        act(() => { screen(false); onScreenChange?.(); });
+        expect(result.current).toBe(true);
+        expect(document.documentElement.dataset.phoneView).toBe('');
+
+        rerender({ open: false });
+        rerender({ open: true });
+        expect(result.current).toBe(false);
+        rerender({ open: false });
     });
 
     it('leaves wider screens to the overlay', () => {

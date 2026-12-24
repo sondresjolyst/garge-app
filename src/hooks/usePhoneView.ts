@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 // Tailwind's sm breakpoint. Narrower screens are phones.
 const PHONE_QUERY = '(max-width: 639px)';
@@ -42,11 +42,17 @@ function onStepBack() {
  * On a phone, shows an open overlay as a full-screen view in the page instead of on top of it.
  * The app behind is hidden but stays mounted, and the page scrolls with the view, so the phone
  * keyboard moves the view like any page. Closing shows the app again at its scroll offset.
- * Returns whether the overlay is shown as a view. Render it with PhoneView when it is.
+ * The choice is made when the overlay opens. Returns whether the overlay is shown as a view.
+ * Render it with PhoneView when it is.
  */
 export function usePhoneView(open: boolean): boolean {
     const phone = useIsPhone();
-    const active = open && phone;
+    // Decided when the overlay opens and kept until it closes, so turning the phone does not swap
+    // the view for the overlay halfway through.
+    const [openedOnPhone, setOpenedOnPhone] = useState<boolean | null>(null);
+    if (open && openedOnPhone === null) setOpenedOnPhone(phone);
+    if (!open && openedOnPhone !== null) setOpenedOnPhone(null);
+    const active = open && (openedOnPhone ?? phone);
 
     // Before paint, so the app never shows next to the view.
     useLayoutEffect(() => {
