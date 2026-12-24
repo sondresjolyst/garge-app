@@ -61,6 +61,7 @@ export default function PaymentPhoneModal({
                 <div className="flex items-start justify-between gap-3">
                     <p id="payment-modal-title" className="text-sm font-semibold text-gray-100">{title}</p>
                     <button
+                        type="button"
                         onClick={onCancel}
                         disabled={submitting}
                         className="p-1 rounded-lg text-gray-500 hover:text-gray-300 hover:bg-gray-700/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-gray-500 disabled:hover:bg-transparent"

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
 import PaymentPhoneModal from '@/components/PaymentPhoneModal'
@@ -17,6 +17,23 @@ function renderModal(submitting: boolean) {
     return { onCancel }
 }
 
+function phoneScreen() {
+    Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (query: string) => ({
+            matches: query.includes('max-width'),
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    })
+}
+
+afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia')
+    vi.restoreAllMocks()
+})
+
 describe('PaymentPhoneModal', () => {
     it('closes from the X at the top', () => {
         const { onCancel } = renderModal(false)
@@ -30,6 +47,27 @@ describe('PaymentPhoneModal', () => {
         const { onCancel } = renderModal(true)
 
         const close = screen.getByRole('button', { name: 'Close' })
+        expect(close).toBeDisabled()
+        fireEvent.click(close)
+
+        expect(onCancel).not.toHaveBeenCalled()
+    })
+
+    it('puts focus in the phone field, not on the X', () => {
+        renderModal(false)
+
+        expect(document.activeElement).toBe(screen.getByRole('textbox'))
+    })
+
+    it('shows the X in the phone view and disables it while submitting', () => {
+        phoneScreen()
+        vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+        const { onCancel } = renderModal(true)
+
+        const view = document.querySelector('[data-phone-view-root]')
+        expect(view).not.toBeNull()
+        const close = screen.getByRole('button', { name: 'Close' })
+        expect(view).toContainElement(close)
         expect(close).toBeDisabled()
         fireEvent.click(close)
 
