@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { CheckIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { normalizeNoPhone } from '@sjolystinnovation/app-kit/validation';
 import Modal from '@/components/Modal';
 
@@ -58,7 +58,18 @@ export default function PaymentPhoneModal({
             containerClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
             panelClassName="relative bg-gray-900 border border-gray-700/60 rounded-2xl p-5 w-full max-w-sm space-y-4 shadow-2xl"
         >
-                <p id="payment-modal-title" className="text-sm font-semibold text-gray-100">{title}</p>
+                <div className="flex items-start justify-between gap-3">
+                    <p id="payment-modal-title" className="text-sm font-semibold text-gray-100">{title}</p>
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        disabled={submitting}
+                        className="p-1 rounded-lg text-gray-500 hover:text-gray-300 hover:bg-gray-700/60 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-gray-500 disabled:hover:bg-transparent"
+                        aria-label="Close"
+                    >
+                        <XMarkIcon className="h-4 w-4" />
+                    </button>
+                </div>
                 <div className="text-xs text-gray-500">{summary}</div>
 
                 <div className="space-y-1">
@@ -127,7 +138,7 @@ export default function PaymentPhoneModal({
                         onClick={onCancel}
                         aria-label="Cancel payment"
                         disabled={submitting}
-                        className="px-4 py-2 bg-gray-700/60 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors disabled:opacity-50"
+                        className="px-4 py-2 bg-gray-700/60 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Cancel
                     </button>
