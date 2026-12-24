@@ -56,8 +56,8 @@ export interface Order {
 export interface AdminOrder extends Order {
     userEmail: string;
     userName: string;
-    /** True when the invoice exists and its PDF is stored. */
-    hasInvoicePdf: boolean;
+    /** True when the invoice exists and its PDF is stored. Absent from an API older than this field. */
+    hasInvoicePdf?: boolean;
 }
 
 /** The answer to making a missing invoice PDF. `stored` means the PDF was already there. */
