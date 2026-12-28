@@ -216,11 +216,12 @@ describe('AutomationsPage rule form drawer', () => {
         await waitFor(() => expect(screen.getByDisplayValue('Bike battery')).toBeDisabled())
         const dialog = screen.getByRole('dialog', { hidden: true })
         expect(dialog).toHaveAttribute('aria-hidden', 'false')
-        expect(document.body.style.overflow).toBe('hidden')
+        // The lock is an effect, so it can land after the render that opens the drawer.
+        await waitFor(() => expect(document.body.style.overflow).toBe('hidden'))
 
         window.history.back()
 
         await waitFor(() => expect(dialog).toHaveAttribute('aria-hidden', 'true'))
-        expect(document.body.style.overflow).toBe('')
+        await waitFor(() => expect(document.body.style.overflow).toBe(''))
     })
 })
