@@ -11,8 +11,9 @@ process.env.NEXT_PUBLIC_API_URL = 'http://api.test/api'
 // default second to render, so the findBy and waitFor queries wait up to five seconds for it.
 configure({ asyncUtilTimeout: 5000 })
 
-// A phone view that closes keeps a one second fallback timer until the step back lands. Finish that
-// step before the file ends, or the timer fires after the test window is gone.
+// A phone view that closes keeps a listener and a one second fallback timer until its step back
+// lands, which can be after the last test. Fire the popstate that step would fire, so usePhoneView
+// drops both before the test window is gone.
 afterAll(async () => {
     // Files that run in the node environment have no window.
     if (typeof window === 'undefined') return

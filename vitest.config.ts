@@ -9,6 +9,8 @@ export default defineConfig({
         globals: true,
         setupFiles: ['./src/tests/setup.ts'],
         include: ['src/tests/**/*.test.{ts,tsx}'],
+        // Longer than the five second asyncUtilTimeout in setup.ts, so a waitFor that gives up reports its assertion.
+        testTimeout: 10000,
     },
     resolve: {
         alias: {
