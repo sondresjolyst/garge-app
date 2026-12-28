@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.2](https://github.com/sondresjolyst/garge-app/compare/v1.34.1...v1.34.2) (2026-12-28)
+
+
+### Dependencies
+
+* **docker:** update node from 26.15.0-slim to 26.15.1-slim ([eda4cb3](https://github.com/sondresjolyst/garge-app/commit/eda4cb3ab8cfb9e7b6850e03bec839b119c2c799))
+
 ## [1.34.1](https://github.com/sondresjolyst/garge-app/compare/v1.34.0...v1.34.1) (2026-12-28)
 
 
