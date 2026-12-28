@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.34.1](https://github.com/sondresjolyst/garge-app/compare/v1.34.0...v1.34.1) (2026-12-28)
+
+
+### Dependencies
+
+* **npm:** update @sjolystinnovation/app-kit from 1.13.1 to 1.15.0 ([e3fd85b](https://github.com/sondresjolyst/garge-app/commit/e3fd85b596285230090265567a865bdc9cbbe323))
+* **npm:** update next from 16.5.1 to 16.5.3 ([b396f37](https://github.com/sondresjolyst/garge-app/commit/b396f37580fa48945268929f251ac22b8551b04f))
+
 ## [1.34.0](https://github.com/sondresjolyst/garge-app/compare/v1.33.0...v1.34.0) (2026-12-24)
 
 
