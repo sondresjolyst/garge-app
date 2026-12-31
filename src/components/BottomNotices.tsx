@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Stacks the notices that sit above the floating nav, such as the cookie notice and the install
+ * Stacks the notices that sit above the floating nav, such as the consent banner and the install
  * prompt. Publishes their height as --bottom-notices-height, so floating buttons can sit above them.
  */
 export default function BottomNotices({ children }: { children: React.ReactNode }) {

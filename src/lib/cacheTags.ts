@@ -9,6 +9,8 @@ const revalidateTargets = defineRevalidateTargets({
         branding: {},
         // The footer on every page shows the company details, and /contact does too. The tag reaches them all.
         company: {},
+        // Every page reads the marketing IDs through the layout, for the consent banner and the tools.
+        marketing: {},
     },
 });
 

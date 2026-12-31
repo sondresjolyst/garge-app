@@ -37,6 +37,7 @@ vi.mock('@sjolystinnovation/app-kit/toast', async () => (await import('@sjolysti
 vi.mock('@/components/admin/VatThresholdCard', () => ({ default: () => null }))
 vi.mock('@/components/admin/BrandingCard', () => ({ default: () => <p>branding card</p> }))
 vi.mock('@/components/admin/LegalPagesCard', () => ({ default: () => <p>legal pages card</p> }))
+vi.mock('@/components/admin/MarketingCard', () => ({ default: () => <p>marketing card</p> }))
 vi.mock('@/services/sensorService', () => ({
     default: { reanalyzeBatteryHealth: vi.fn() },
 }))
@@ -104,7 +105,7 @@ beforeEach(() => {
     getStatsHistory.mockResolvedValue([])
     getEmailStats.mockResolvedValue(emailStats(100))
     getAllRoles.mockResolvedValue(['Admin', 'Default'])
-    getAppSettings.mockResolvedValue({ cookieBannerEnabled: true, vatEnabled: true, vippsTestMode: false })
+    getAppSettings.mockResolvedValue({ vatEnabled: true, vippsTestMode: false })
     getSecuritySettings.mockResolvedValue({ alertThresholdMinutes: 25 })
     getSiteSettings.mockResolvedValue(siteSettings)
 })
@@ -183,13 +184,15 @@ describe('AdminPage', () => {
         expect(screen.getByRole('button', { name: 'Reanalyze' })).toBeInTheDocument()
     })
 
-    it('shows the branding and legal page editors', async () => {
+    it('shows the branding, legal page and marketing editors', async () => {
         render(<AdminPage />)
 
         expect(await screen.findByText('Branding')).toBeInTheDocument()
         expect(screen.getByText('branding card')).toBeInTheDocument()
         expect(screen.getByText('Legal pages')).toBeInTheDocument()
         expect(screen.getByText('legal pages card')).toBeInTheDocument()
+        expect(screen.getByText('Marketing')).toBeInTheDocument()
+        expect(screen.getByText('marketing card')).toBeInTheDocument()
     })
 
     it('loads the admin data once for an admin', async () => {
@@ -294,15 +297,15 @@ describe('AdminPage', () => {
 describe('AdminPage VAT registration date', () => {
     it('shows the registration date as the Norwegian calendar date while VAT is on', async () => {
         // 21:30 UTC on 14 September is already 15 September in Norway.
-        getAppSettings.mockResolvedValue({ cookieBannerEnabled: true, vatEnabled: true, vatRegisteredFrom: '2026-09-14T22:30:00Z', vippsTestMode: false })
+        getAppSettings.mockResolvedValue({ vatEnabled: true, vatRegisteredFrom: '2026-09-14T22:30:00Z', vippsTestMode: false })
         render(<AdminPage />)
 
         expect(await screen.findByLabelText('Registered from')).toHaveValue('2026-09-15')
     })
 
     it('saves a new date and shows what the API stored', async () => {
-        getAppSettings.mockResolvedValue({ cookieBannerEnabled: true, vatEnabled: true, vatRegisteredFrom: '2026-09-14T22:00:00Z', vippsTestMode: false })
-        updateAppSettings.mockResolvedValue({ cookieBannerEnabled: true, vatEnabled: true, vatRegisteredFrom: '2026-08-31T22:00:00Z', vippsTestMode: false })
+        getAppSettings.mockResolvedValue({ vatEnabled: true, vatRegisteredFrom: '2026-09-14T22:00:00Z', vippsTestMode: false })
+        updateAppSettings.mockResolvedValue({ vatEnabled: true, vatRegisteredFrom: '2026-08-31T22:00:00Z', vippsTestMode: false })
         render(<AdminPage />)
 
         fireEvent.change(await screen.findByLabelText('Registered from'), { target: { value: '2026-09-01' } })
@@ -312,7 +315,7 @@ describe('AdminPage VAT registration date', () => {
     })
 
     it('ignores a cleared date', async () => {
-        getAppSettings.mockResolvedValue({ cookieBannerEnabled: true, vatEnabled: true, vatRegisteredFrom: '2026-09-14T22:00:00Z', vippsTestMode: false })
+        getAppSettings.mockResolvedValue({ vatEnabled: true, vatRegisteredFrom: '2026-09-14T22:00:00Z', vippsTestMode: false })
         render(<AdminPage />)
 
         fireEvent.change(await screen.findByLabelText('Registered from'), { target: { value: '' } })
@@ -321,7 +324,7 @@ describe('AdminPage VAT registration date', () => {
     })
 
     it('has no date while VAT is off', async () => {
-        getAppSettings.mockResolvedValue({ cookieBannerEnabled: true, vatEnabled: false, vatRegisteredFrom: null, vippsTestMode: false })
+        getAppSettings.mockResolvedValue({ vatEnabled: false, vatRegisteredFrom: null, vippsTestMode: false })
         render(<AdminPage />)
 
         await screen.findByLabelText('Toggle VAT')
@@ -336,19 +339,18 @@ describe('AdminPage company details', () => {
         expect(await screen.findByText('Company')).toBeInTheDocument()
         expect(await screen.findByLabelText(/Street address/)).toHaveValue('Mårvegen 21a')
         expect(getSiteSettings).toHaveBeenCalledTimes(1)
-        // Cookie banner, VAT and Vipps stay on garge's own settings.
-        expect(await screen.findByLabelText('Toggle cookie banner')).toBeInTheDocument()
-        expect(screen.getByLabelText('Toggle VAT')).toBeInTheDocument()
+        // VAT and Vipps stay on garge's own settings.
+        expect(await screen.findByLabelText('Toggle VAT')).toBeInTheDocument()
         expect(screen.getByLabelText('Toggle Vipps test mode')).toBeInTheDocument()
     })
 
     it('saves a toggle on /admin/settings with only the garge field', async () => {
-        updateAppSettings.mockResolvedValue({ cookieBannerEnabled: false, vatEnabled: true, vippsTestMode: false })
+        updateAppSettings.mockResolvedValue({ vatEnabled: true, vippsTestMode: true })
         render(<AdminPage />)
 
-        fireEvent.click(await screen.findByLabelText('Toggle cookie banner'))
+        fireEvent.click(await screen.findByLabelText('Toggle Vipps test mode'))
 
-        await waitFor(() => expect(updateAppSettings).toHaveBeenCalledWith({ cookieBannerEnabled: false }))
+        await waitFor(() => expect(updateAppSettings).toHaveBeenCalledWith({ vippsTestMode: true }))
         expect(updateSiteSettings).not.toHaveBeenCalled()
     })
 })

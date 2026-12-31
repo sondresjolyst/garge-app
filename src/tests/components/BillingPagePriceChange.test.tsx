@@ -9,7 +9,7 @@ vi.mock('@sjolystinnovation/app-kit/toast', async () => (await import('@sjolysti
 vi.mock('@/services/subscriptionService', () => ({ default: { getMySubscriptions: () => getMySubscriptions() } }))
 vi.mock('@/services/shopService', () => ({ default: { getMyOrders: () => Promise.resolve([]) } }))
 vi.mock('@/services/adminService', () => ({
-    default: { getAppSettings: () => Promise.resolve({ cookieBannerEnabled: false, vatEnabled: false, vippsTestMode: false }) },
+    default: { getAppSettings: () => Promise.resolve({ vatEnabled: false, vippsTestMode: false }) },
 }))
 
 import BillingPage from '@/app/(protected)/profile/billing/page'

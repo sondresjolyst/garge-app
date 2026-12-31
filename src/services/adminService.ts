@@ -60,7 +60,6 @@ export interface DiscoveredDevice {
  * SjolystInnovation.AppKit.SiteSettings, as SiteSettings.
  */
 export interface AppSettings {
-    cookieBannerEnabled: boolean;
     vatEnabled: boolean;
     /** The first moment sales carry VAT, in UTC. Null while VAT is off. */
     vatRegisteredFrom?: string | null;
