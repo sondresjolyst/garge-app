@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.0](https://github.com/sondresjolyst/garge-app/compare/v1.34.2...v1.35.0) (2026-12-31)
+
+
+### Features
+
+* **consent:** replace the cookie notice with the app-kit consent banner ([#772](https://github.com/sondresjolyst/garge-app/issues/772)) ([554e981](https://github.com/sondresjolyst/garge-app/commit/554e981e2ae7268fbdf4b3c714f5550785ad5361)), closes [#736](https://github.com/sondresjolyst/garge-app/issues/736)
+
 ## [1.34.2](https://github.com/sondresjolyst/garge-app/compare/v1.34.1...v1.34.2) (2026-12-28)
 
 
