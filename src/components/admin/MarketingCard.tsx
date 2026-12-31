@@ -22,7 +22,7 @@ interface FieldSpec {
 const FIELDS: FieldSpec[] = [
     { name: 'metaPixelId', label: 'Meta Pixel ID', hint: '5 to 20 digits, from Meta Events Manager.', invalid: 'Enter the Meta Pixel ID as 5 to 20 digits.', isValid: isValidPixelId },
     { name: 'tikTokPixelId', label: 'TikTok Pixel ID', hint: '10 to 32 capital letters and digits, from TikTok Events Manager.', invalid: 'Enter the TikTok Pixel ID as 10 to 32 capital letters and digits.', isValid: isValidTikTokPixelId },
-    { name: 'googleAnalyticsId', label: 'Google Analytics measurement ID', hint: 'Starts with G-, such as G-ABC123DEF4. Keep Google signals off in the Google Analytics property, since the cookie banner says it is used for statistics only.', invalid: 'Enter a measurement ID that starts with G-, such as G-ABC123DEF4.', isValid: isValidGoogleAnalyticsId },
+    { name: 'googleAnalyticsId', label: 'Google Analytics measurement ID', hint: 'Starts with G-, such as G-ABC123DEF4.', invalid: 'Enter a measurement ID that starts with G-, such as G-ABC123DEF4.', isValid: isValidGoogleAnalyticsId },
 ];
 
 const toForm = (config: MarketingConfig): Form => ({
