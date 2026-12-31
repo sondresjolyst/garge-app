@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { useConsent, type ConsentOptions } from '@sjolystinnovation/app-kit/consent';
 
 type State = 'hidden' | 'android' | 'ios';
 type Platform = 'ineligible' | 'ios' | 'other';
@@ -30,8 +31,12 @@ function detectPlatform(): Platform {
 
 const serverPlatform = (): Platform => 'ineligible';
 
-export default function InstallPrompt() {
+/** `consent` is set while the site has a consent banner. */
+export default function InstallPrompt({ consent }: { consent?: ConsentOptions }) {
     const platform = useSyncExternalStore(subscribe, detectPlatform, serverPlatform);
+    const { ready, record, reopened } = useConsent(consent);
+    // The consent banner goes first. Before ready the choice is unknown, so the prompt waits and never flashes over it.
+    const consentBannerUp = consent !== undefined && (!ready || record === null || reopened);
     const [dismissed, setDismissed] = useState(false);
     const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
 
@@ -49,7 +54,7 @@ export default function InstallPrompt() {
     }, []);
 
     const state: State =
-        dismissed || platform === 'ineligible' ? 'hidden'
+        dismissed || consentBannerUp || platform === 'ineligible' ? 'hidden'
             : platform === 'ios' ? 'ios'
                 : deferred ? 'android'
                     : 'hidden';

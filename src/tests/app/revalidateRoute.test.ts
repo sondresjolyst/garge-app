@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe('cache targets', () => {
     it('purges the legal pages at their own paths, since garge has no locales', () => {
-        expect(TARGET_PATHS).toEqual({ legal: ['/terms', '/privacy', '/cookies', '/sitemap.xml'], branding: [], company: [] })
+        expect(TARGET_PATHS).toEqual({ legal: ['/terms', '/privacy', '/cookies', '/sitemap.xml'], branding: [], company: [], marketing: [] })
     })
 })
 

@@ -28,14 +28,14 @@ beforeEach(() => getCompanyInfo.mockReset())
 describe('Footer', () => {
     it('links to the help redirect', async () => {
         getCompanyInfo.mockResolvedValue(null)
-        render(await Footer())
+        render(await Footer({ consentSettings: false }))
 
         expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help')
     })
 
     it('shows the legal name and the org number with MVA from the API', async () => {
         getCompanyInfo.mockResolvedValue(FROM_API)
-        render(await Footer())
+        render(await Footer({ consentSettings: false }))
 
         expect(screen.getByText('Garge Holding AS')).toBeInTheDocument()
         expect(screen.getByText(/Org\. nr\. 923 202 374 MVA/)).toBeInTheDocument()
@@ -43,7 +43,7 @@ describe('Footer', () => {
 
     it('still renders the built-in details when the API is down', async () => {
         getCompanyInfo.mockResolvedValue(null)
-        render(await Footer())
+        render(await Footer({ consentSettings: false }))
 
         expect(screen.getByText('Sjølyst Innovation AS')).toBeInTheDocument()
         expect(screen.getByText(/Org\. nr\. 938 517 789$/)).toBeInTheDocument()

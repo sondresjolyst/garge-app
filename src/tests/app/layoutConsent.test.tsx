@@ -1,0 +1,154 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import { ConsentBanner } from '@sjolystinnovation/app-kit/consent'
+import Layout from '@/app/layout'
+import Footer from '@/app/footer'
+import InstallPrompt from '@/components/InstallPrompt'
+import { publicGetOptional } from '@/lib/publicApi'
+import { getMarketingConfig } from '@/lib/marketing'
+import { consentBannerStrings, consentOptions } from '@/lib/consent'
+
+vi.mock('next/font/google', () => ({ JetBrains_Mono: () => ({ variable: '' }) }))
+vi.mock('@/lib/publicApi', () => ({ publicGetOptional: vi.fn() }))
+// Lets one test stand in for a release that loads a tool. hasLoadedTool is the real one everywhere else.
+const loadsTool = vi.hoisted(() => ({ on: false }))
+vi.mock('@/lib/consent', async original => {
+    const real = await original<typeof import('@/lib/consent')>()
+    return { ...real, hasLoadedTool: (config: Parameters<typeof real.hasLoadedTool>[0]) => loadsTool.on || real.hasLoadedTool(config) }
+})
+
+const get = vi.mocked(publicGetOptional)
+
+/** Answers the layout's reads: no branding, and the given marketing config. */
+const answer = (marketing: unknown) =>
+    get.mockImplementation(path => Promise.resolve(path === '/marketing/config' ? marketing : null) as never)
+
+/** Every element of `type` in the tree the layout returns, without rendering it. */
+function find(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>>[] {
+    if (Array.isArray(node)) return node.flatMap(child => find(child, type))
+    if (!isValidElement<{ children?: ReactNode }>(node)) return []
+    const own = node.type === type ? [node as ReactElement<Record<string, unknown>>] : []
+    return [...own, ...find(node.props.children, type)]
+}
+
+const layout = () => Layout({ children: <p>page</p> })
+
+beforeEach(() => {
+    get.mockReset()
+    loadsTool.on = false
+})
+
+const META = '123456789012345'
+const TIKTOK = 'C4A1B2C3D4E5F6G7H8I9'
+const GA = 'G-ABC123DEF4'
+const NONE = { metaPixelId: null, tikTokPixelId: null, googleAnalyticsId: null }
+
+describe('the consent banner in the layout', () => {
+    it.each([
+        ['no IDs', NONE],
+        ['an API without the endpoint', null],
+        ['IDs that are not valid', { metaPixelId: '12ab<script>', tikTokPixelId: 'abc<script>', googleAnalyticsId: 'UA-12345678' }],
+        ['a Meta ID', { ...NONE, metaPixelId: META }],
+        ['a TikTok ID', { ...NONE, tikTokPixelId: TIKTOK }],
+        ['a Google Analytics ID', { ...NONE, googleAnalyticsId: GA }],
+        ['all three IDs', { metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA }],
+    ])('renders no banner and no settings link with %s, since the site loads no tool', async (_, config) => {
+        answer(config)
+        const tree = await layout()
+
+        expect(find(tree, ConsentBanner)).toEqual([])
+        expect(find(tree, Footer).map(f => f.props.consentSettings)).toEqual([false])
+        expect(find(tree, InstallPrompt).map(p => p.props.consent)).toEqual([undefined])
+    })
+
+    it('reads the config with the marketing tag, so an admin save reaches every page', async () => {
+        answer(NONE)
+        await layout()
+
+        expect(get).toHaveBeenCalledWith('/marketing/config', { tags: ['marketing'] })
+    })
+
+    it('renders the banner inline with the consent log and the settings link once the site loads a tool', async () => {
+        loadsTool.on = true
+        answer({ ...NONE, metaPixelId: META })
+        const tree = await layout()
+
+        const consent = { noticeVersion: '2026-12-meta' }
+        expect(find(tree, ConsentBanner).map(b => b.props)).toEqual([{
+            ...consent,
+            enabled: true,
+            placement: 'inline',
+            cookiesHref: '/cookies',
+            logEndpoint: 'http://api.test/api/consent',
+            strings: consentBannerStrings({ ...NONE, metaPixelId: META }),
+        }])
+        expect(find(tree, Footer).map(f => f.props.consentSettings)).toEqual([true])
+        expect(find(tree, InstallPrompt).map(p => p.props.consent)).toEqual([consent])
+    })
+})
+
+describe('consentOptions', () => {
+    it('gives each set of tools its own notice version, so adding a tool asks every visitor again', () => {
+        expect(consentOptions({ ...NONE, metaPixelId: META })).toEqual({ noticeVersion: '2026-12-meta' })
+        expect(consentOptions({ ...NONE, metaPixelId: META, googleAnalyticsId: GA })).toEqual({ noticeVersion: '2026-12-meta-ga' })
+        expect(consentOptions({ metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA })).toEqual({ noticeVersion: '2026-12-meta-tiktok-ga' })
+    })
+})
+
+describe('consentBannerStrings', () => {
+    it('names only the Meta Pixel when it is the only tool', () => {
+        expect(consentBannerStrings({ ...NONE, metaPixelId: META })).toEqual({
+            title: 'Cookies for marketing',
+            body:
+                "We would like to use Meta Pixel to measure our ads and show you ads on Meta's services. " +
+                'It sets cookies and sends Meta the pages you visit, your IP address and details about your device and browser. It loads only after you accept. ' +
+                'Your choice is saved in this browser and logged under a random ID, and you can change it at any time under Cookie settings.',
+        })
+    })
+
+    it('names only Google Analytics, as statistics, when it is the only tool', () => {
+        expect(consentBannerStrings({ ...NONE, googleAnalyticsId: GA })).toEqual({
+            title: 'Cookies for statistics',
+            body:
+                'We would like to use Google Analytics to see how the site is used. ' +
+                'It sets cookies and sends Google the pages you visit, your IP address and details about your device and browser. It loads only after you accept. ' +
+                'Your choice is saved in this browser and logged under a random ID, and you can change it at any time under Cookie settings.',
+        })
+    })
+
+    it('names all three tools and both purposes when all are set', () => {
+        expect(consentBannerStrings({ metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA })).toEqual({
+            title: 'Cookies for marketing and statistics',
+            body:
+                "We would like to use Meta Pixel, TikTok Pixel and Google Analytics to measure our ads and show you ads on Meta's services and TikTok, and to see how the site is used. " +
+                'They set cookies and send Meta, TikTok and Google the pages you visit, your IP address and details about your device and browser. They load only after you accept. ' +
+                'Your choice is saved in this browser and logged under a random ID, and you can change it at any time under Cookie settings.',
+        })
+    })
+
+    it('leaves out the tools that are not set', () => {
+        const { body } = consentBannerStrings({ ...NONE, tikTokPixelId: TIKTOK })
+
+        expect(body).toContain('TikTok Pixel')
+        expect(body).not.toContain('Meta')
+        expect(body).not.toContain('Google')
+    })
+})
+
+describe('getMarketingConfig', () => {
+    it.each([
+        [{ metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA }, { metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA }],
+        [null, NONE],
+        [{ metaPixelId: META }, { ...NONE, metaPixelId: META }],
+        [{ metaPixelId: '12ab<script>' }, NONE],
+        [{ metaPixelId: 123456789 }, NONE],
+        [{ tikTokPixelId: 'c4a1b2c3d4e5f6g7h8i9' }, NONE],
+        [{ tikTokPixelId: 'abc<script>' }, NONE],
+        [{ googleAnalyticsId: 'g-abc123def4' }, NONE],
+        [{ googleAnalyticsId: 'G-ABC123DEF4"><script>' }, NONE],
+    ])('gives each valid ID or null for %j', async (config, expected) => {
+        answer(config)
+
+        await expect(getMarketingConfig()).resolves.toEqual(expected)
+    })
+})

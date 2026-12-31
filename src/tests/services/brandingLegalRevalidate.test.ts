@@ -11,6 +11,7 @@ vi.mock('@/services/axiosInstance', async () => (await import('@/tests/axiosMock
 import BrandingService from '@/services/brandingService'
 import LegalService from '@/services/legalService'
 import AdminService, { type SiteSettings } from '@/services/adminService'
+import MarketingService from '@/services/marketingService'
 
 beforeEach(() => {
     revalidateTarget.mockReset().mockResolvedValue(undefined)
@@ -65,8 +66,15 @@ describe('admin saves purge the public pages', () => {
         expect(revalidateTarget).toHaveBeenCalledWith('company')
     })
 
+    it('a marketing save sends all three IDs to /admin/marketing and purges the marketing target', async () => {
+        const ids = { metaPixelId: '123456789012345', tikTokPixelId: null, googleAnalyticsId: null }
+        await MarketingService.updateSettings(ids)
+
+        expect(axiosSpies.put).toHaveBeenCalledWith('/admin/marketing', ids)
+        expect(revalidateTarget).toHaveBeenCalledWith('marketing')
+    })
+
     it('a settings save that leaves VAT alone purges nothing', async () => {
-        await AdminService.updateAppSettings({ cookieBannerEnabled: true })
         await AdminService.updateAppSettings({ vippsTestMode: false })
 
         expect(revalidateTarget).not.toHaveBeenCalled()
@@ -77,6 +85,7 @@ describe('admin saves purge the public pages', () => {
 
         await expect(AdminService.updateAppSettings({ vatEnabled: true })).rejects.toThrow()
         await expect(AdminService.updateSiteSettings(COMPANY)).rejects.toThrow()
+        await expect(MarketingService.updateSettings({ metaPixelId: null, tikTokPixelId: null, googleAnalyticsId: null })).rejects.toThrow()
         expect(revalidateTarget).not.toHaveBeenCalled()
     })
 })

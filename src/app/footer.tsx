@@ -2,13 +2,17 @@ import React from 'react';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
 import { formatOrgNumber } from '@sjolystinnovation/app-kit/api';
+import { ConsentSettingsLink } from '@sjolystinnovation/app-kit/consent';
 import { getCompany } from '@/lib/company';
 
-export default async function Footer() {
+const LINK_CLASS = 'text-xs text-gray-500 hover:text-gray-300 transition-colors';
+
+export default async function Footer({ consentSettings }: { consentSettings: boolean }) {
     const company = await getCompany();
     const year = new Date().getFullYear();
+    // The notices above the floating nav add their height, so the last links can scroll clear of them.
     return (
-        <footer className="border-t border-gray-800/60 bg-gray-900/80 backdrop-blur-xl pb-32">
+        <footer className="border-t border-gray-800/60 bg-gray-900/80 backdrop-blur-xl pb-[calc(8rem+var(--bottom-notices-height,0px))]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 flex flex-col items-center text-center">
 
                 {/* Brand */}
@@ -27,10 +31,11 @@ export default async function Footer() {
                         { href: '/privacy', label: 'Privacy Policy' },
                         { href: '/cookies', label: 'Cookie Policy' },
                     ].map(({ href, label, prefetch }) => (
-                        <Link key={href} href={href} prefetch={prefetch} className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                        <Link key={href} href={href} prefetch={prefetch} className={LINK_CLASS}>
                             {label}
                         </Link>
                     ))}
+                    {consentSettings && <ConsentSettingsLink className={LINK_CLASS} />}
                 </nav>
 
                 {/* Bottom */}

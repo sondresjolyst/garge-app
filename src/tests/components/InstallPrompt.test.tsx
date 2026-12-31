@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
+import { openConsentSettings, setConsent } from '@sjolystinnovation/app-kit/consent'
 import InstallPrompt from '@/components/InstallPrompt'
 
 // Locks the state machine across the react-hooks refactor, which replaced
@@ -130,6 +131,31 @@ describe('InstallPrompt', () => {
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: 'Install' }))
         })
+
+        expect(screen.queryByText('Install Garge')).not.toBeInTheDocument()
+    })
+})
+
+describe('InstallPrompt with a consent banner', () => {
+    it('waits until the visitor has answered the consent banner', () => {
+        setUserAgent(IOS_UA)
+        const consent = { noticeVersion: 'install-answer' }
+        render(<InstallPrompt consent={consent} />)
+        expect(screen.queryByText('Install Garge')).not.toBeInTheDocument()
+
+        act(() => setConsent({ marketing: false, ...consent }))
+
+        expect(screen.getByText('Install Garge')).toBeInTheDocument()
+    })
+
+    it('steps aside while the visitor has the consent banner open again', () => {
+        setUserAgent(IOS_UA)
+        const consent = { noticeVersion: 'install-reopen' }
+        act(() => setConsent({ marketing: true, ...consent }))
+        render(<InstallPrompt consent={consent} />)
+        expect(screen.getByText('Install Garge')).toBeInTheDocument()
+
+        act(() => openConsentSettings())
 
         expect(screen.queryByText('Install Garge')).not.toBeInTheDocument()
     })

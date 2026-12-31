@@ -12,6 +12,7 @@ import VatThresholdCard from '@/components/admin/VatThresholdCard';
 import CompanySettingsCard from '@/components/admin/CompanySettingsCard';
 import BrandingCard from '@/components/admin/BrandingCard';
 import LegalPagesCard from '@/components/admin/LegalPagesCard';
+import MarketingCard from '@/components/admin/MarketingCard';
 import { StatGrid } from '@/components/StatCard';
 import { toast } from '@sjolystinnovation/app-kit/toast';
 import { EmailStatsPanel } from '@sjolystinnovation/app-kit/admin';
@@ -435,25 +436,14 @@ export default function AdminPage() {
                         <LegalPagesCard />
                     </Section>
 
+                    {/* Marketing tool IDs, on /admin/marketing */}
+                    <Section title="Marketing">
+                        <MarketingCard />
+                    </Section>
+
                     {/* Site Settings */}
                     <Section title="Site Settings">
                         <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-4 bg-gray-900/50 border border-gray-700/40 rounded-xl p-4">
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-sm font-medium text-gray-200">Cookie consent banner</p>
-                                    <p className="text-xs text-gray-500 mt-0.5">Show banner asking users to accept cookies</p>
-                                </div>
-                                {appSettings === null ? (
-                                    <div className="w-10 h-6 bg-gray-700 rounded-full animate-pulse shrink-0" />
-                                ) : (
-                                    <Toggle
-                                        checked={appSettings.cookieBannerEnabled}
-                                        onChange={() => handleToggleAppSetting('cookieBannerEnabled', !appSettings.cookieBannerEnabled)}
-                                        disabled={appSettingsLoading}
-                                        aria-label="Toggle cookie banner"
-                                    />
-                                )}
-                            </div>
                             <div className="flex items-center justify-between gap-4 bg-gray-900/50 border border-gray-700/40 rounded-xl p-4">
                                 <div className="min-w-0 flex-1">
                                     <p className="text-sm font-medium text-gray-200">VAT (mva 25%)</p>

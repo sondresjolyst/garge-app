@@ -143,7 +143,7 @@ describe('AdminService roles', () => {
 })
 
 describe('AdminService.getAppSettings', () => {
-    const mockSettings: AppSettings = { cookieBannerEnabled: true, vatEnabled: true, vippsTestMode: false }
+    const mockSettings: AppSettings = { vatEnabled: true, vippsTestMode: false }
 
     it('returns app settings from API', async () => {
         axiosSpies.get.mockResolvedValueOnce({ data: mockSettings })
@@ -160,17 +160,17 @@ describe('AdminService.getAppSettings', () => {
 
 describe('AdminService.updateAppSettings', () => {
     it('calls PUT with correct endpoint and body', async () => {
-        const updated: AppSettings = { cookieBannerEnabled: false, vatEnabled: true, vippsTestMode: false }
+        const updated: AppSettings = { vatEnabled: true, vippsTestMode: false }
         axiosSpies.put.mockResolvedValueOnce({ data: updated })
-        const result = await AdminService.updateAppSettings({ cookieBannerEnabled: false })
-        expect(axiosSpies.put).toHaveBeenCalledWith('/admin/settings', { cookieBannerEnabled: false })
+        const result = await AdminService.updateAppSettings({ vippsTestMode: false })
+        expect(axiosSpies.put).toHaveBeenCalledWith('/admin/settings', { vippsTestMode: false })
         expect(result).toEqual(updated)
     })
 
     it('returns updated settings from response', async () => {
-        axiosSpies.put.mockResolvedValueOnce({ data: { cookieBannerEnabled: true } })
-        const result = await AdminService.updateAppSettings({ cookieBannerEnabled: true })
-        expect(result.cookieBannerEnabled).toBe(true)
+        axiosSpies.put.mockResolvedValueOnce({ data: { vippsTestMode: true } })
+        const result = await AdminService.updateAppSettings({ vippsTestMode: true })
+        expect(result.vippsTestMode).toBe(true)
     })
 })
 
