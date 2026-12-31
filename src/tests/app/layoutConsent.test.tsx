@@ -4,13 +4,18 @@ import { ConsentBanner } from '@sjolystinnovation/app-kit/consent'
 import Layout from '@/app/layout'
 import Footer from '@/app/footer'
 import InstallPrompt from '@/components/InstallPrompt'
-import MarketingTools from '@/components/MarketingTools'
 import { publicGetOptional } from '@/lib/publicApi'
 import { getMarketingConfig } from '@/lib/marketing'
 import { consentBannerStrings, consentOptions } from '@/lib/consent'
 
 vi.mock('next/font/google', () => ({ JetBrains_Mono: () => ({ variable: '' }) }))
 vi.mock('@/lib/publicApi', () => ({ publicGetOptional: vi.fn() }))
+// Lets one test stand in for a release that loads a tool. hasLoadedTool is the real one everywhere else.
+const loadsTool = vi.hoisted(() => ({ on: false }))
+vi.mock('@/lib/consent', async original => {
+    const real = await original<typeof import('@/lib/consent')>()
+    return { ...real, hasLoadedTool: (config: Parameters<typeof real.hasLoadedTool>[0]) => loadsTool.on || real.hasLoadedTool(config) }
+})
 
 const get = vi.mocked(publicGetOptional)
 
@@ -28,7 +33,10 @@ function find(node: ReactNode, type: unknown): ReactElement<Record<string, unkno
 
 const layout = () => Layout({ children: <p>page</p> })
 
-beforeEach(() => get.mockReset())
+beforeEach(() => {
+    get.mockReset()
+    loadsTool.on = false
+})
 
 const META = '123456789012345'
 const TIKTOK = 'C4A1B2C3D4E5F6G7H8I9'
@@ -40,15 +48,17 @@ describe('the consent banner in the layout', () => {
         ['no IDs', NONE],
         ['an API without the endpoint', null],
         ['IDs that are not valid', { metaPixelId: '12ab<script>', tikTokPixelId: 'abc<script>', googleAnalyticsId: 'UA-12345678' }],
-    ])('renders no banner and no settings link, and gives the tools no ID, with %s', async (_, config) => {
+        ['a Meta ID', { ...NONE, metaPixelId: META }],
+        ['a TikTok ID', { ...NONE, tikTokPixelId: TIKTOK }],
+        ['a Google Analytics ID', { ...NONE, googleAnalyticsId: GA }],
+        ['all three IDs', { metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA }],
+    ])('renders no banner and no settings link with %s, since the site loads no tool', async (_, config) => {
         answer(config)
         const tree = await layout()
 
         expect(find(tree, ConsentBanner)).toEqual([])
         expect(find(tree, Footer).map(f => f.props.consentSettings)).toEqual([false])
         expect(find(tree, InstallPrompt).map(p => p.props.consent)).toEqual([undefined])
-        // Still mounted with no IDs, so the cookies of a tool the admin turned off get removed.
-        expect(find(tree, MarketingTools).map(t => t.props.config)).toEqual([NONE])
     })
 
     it('reads the config with the marketing tag, so an admin save reaches every page', async () => {
@@ -58,7 +68,8 @@ describe('the consent banner in the layout', () => {
         expect(get).toHaveBeenCalledWith('/marketing/config', { tags: ['marketing'] })
     })
 
-    it('renders the banner and the settings link, and gives the tools only the Meta ID, with only a Meta ID', async () => {
+    it('renders the banner inline with the consent log and the settings link once the site loads a tool', async () => {
+        loadsTool.on = true
         answer({ ...NONE, metaPixelId: META })
         const tree = await layout()
 
@@ -71,22 +82,8 @@ describe('the consent banner in the layout', () => {
             logEndpoint: 'http://api.test/api/consent',
             strings: consentBannerStrings({ ...NONE, metaPixelId: META }),
         }])
-        expect(find(tree, MarketingTools).map(t => t.props)).toEqual([{ config: { ...NONE, metaPixelId: META }, consent }])
         expect(find(tree, Footer).map(f => f.props.consentSettings)).toEqual([true])
         expect(find(tree, InstallPrompt).map(p => p.props.consent)).toEqual([consent])
-    })
-
-    it.each([
-        ['TikTok', { ...NONE, tikTokPixelId: TIKTOK }, '2026-12-tiktok'],
-        ['Google Analytics', { ...NONE, googleAnalyticsId: GA }, '2026-12-ga'],
-        ['all three', { metaPixelId: META, tikTokPixelId: TIKTOK, googleAnalyticsId: GA }, '2026-12-meta-tiktok-ga'],
-    ])('renders one banner and the settings link with %s', async (_, config, noticeVersion) => {
-        answer(config)
-        const tree = await layout()
-
-        expect(find(tree, ConsentBanner)).toHaveLength(1)
-        expect(find(tree, MarketingTools).map(t => t.props)).toEqual([{ config, consent: { noticeVersion } }])
-        expect(find(tree, Footer).map(f => f.props.consentSettings)).toEqual([true])
     })
 })
 

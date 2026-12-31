@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React from 'react';
 import './globals.css';
 import FloatingNav from './FloatingNav';
 import Content from './content';
@@ -16,9 +16,8 @@ import { publicGetOptional } from '@/lib/publicApi';
 import type { Branding } from '@/services/brandingService';
 import { REVALIDATE_TARGETS } from '@/lib/cacheTags';
 import { ConsentBanner } from '@sjolystinnovation/app-kit/consent';
-import MarketingTools from '@/components/MarketingTools';
 import { getMarketingConfig } from '@/lib/marketing';
-import { CONSENT_LOG_ENDPOINT, consentBannerStrings, consentOptions } from '@/lib/consent';
+import { CONSENT_LOG_ENDPOINT, consentBannerStrings, consentOptions, hasLoadedTool } from '@/lib/consent';
 
 const jetMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono', display: 'swap' });
 
@@ -56,9 +55,7 @@ export default async function Layout({
         publicGetOptional<Branding>('/branding', { tags: [REVALIDATE_TARGETS.branding] }),
         getMarketingConfig(),
     ]);
-    const { metaPixelId, tikTokPixelId, googleAnalyticsId } = marketingConfig;
-    // Without a marketing tool there is nothing to consent to, so no banner and no cookie settings link.
-    const marketing = metaPixelId !== null || tikTokPixelId !== null || googleAnalyticsId !== null;
+    const marketing = hasLoadedTool(marketingConfig);
     const consent = consentOptions(marketingConfig);
     return (
         <html lang="en" className="dark">
@@ -88,9 +85,6 @@ export default async function Layout({
                         )}
                         <InstallPrompt consent={marketing ? consent : undefined} />
                     </BottomNotices>
-                    <Suspense fallback={null}>
-                        <MarketingTools config={marketingConfig} consent={consent} />
-                    </Suspense>
                     <ZoomLock />
                     <Toaster position="bottom-center" theme="dark" richColors offset={{ bottom: TOAST_BOTTOM }} mobileOffset={{ bottom: TOAST_BOTTOM }} />
                 </SessionProviderWrapper>

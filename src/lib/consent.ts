@@ -22,6 +22,15 @@ const TOOLS: Tool[] = [
 
 const configured = (config: MarketingConfig) => TOOLS.filter(tool => config[tool.id] !== null);
 
+/**
+ * The tools the site loads. None yet, so a saved ID shows no banner and loads nothing. A tool goes here once the
+ * site loads it, and the banner then asks about it.
+ */
+export const LOADED_TOOLS: readonly (keyof MarketingConfig)[] = [];
+
+/** Whether the site loads a tool that needs consent, which is when the banner and the cookie settings link show. */
+export const hasLoadedTool = (config: MarketingConfig) => LOADED_TOOLS.some(id => config[id] !== null);
+
 /** "a", "a and b", "a, b and c". */
 const list = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 

@@ -33,7 +33,7 @@ const toForm = (config: MarketingConfig): Form => ({
 
 const sameForm = (a: Form, b: Form) => FIELDS.every(f => a[f.name].trim() === b[f.name].trim());
 
-/** The marketing tool IDs. Visitors get the consent banner once one is set, and each tool loads only after they accept. */
+/** The marketing tool IDs, stored ahead of the site loading any of the tools. */
 export default function MarketingCard() {
     const [saved, setSaved] = useState<Form | null>(null);
     const [form, setForm] = useState<Form | null>(null);
@@ -111,9 +111,7 @@ export default function MarketingCard() {
 
     return (
         <form onSubmit={handleSubmit} noValidate className="space-y-4 bg-gray-900/50 border border-gray-700/40 rounded-xl p-4">
-            <p className="text-xs text-gray-500">
-                Visitors get a cookie banner once an ID is set, and each tool loads only after they accept. Leave an ID blank to turn that tool off. Update the cookie policy to name the tools you turn on.
-            </p>
+            <p className="text-sm text-gray-300">Saved IDs are not used yet. The site loads no marketing tools.</p>
             <div className="grid gap-4">
                 {FIELDS.map(f => {
                     const id = `marketing-${f.name}`;
