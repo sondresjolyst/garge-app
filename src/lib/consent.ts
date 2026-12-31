@@ -50,7 +50,7 @@ export function consentBannerStrings(config: MarketingConfig): Partial<ConsentBa
         title,
         body:
             `We would like to use ${list(tools.map(tool => tool.name))} to ${purposes.join(', and to ')}. ` +
-            `${one ? 'It sets' : 'They set'} cookies and ${one ? 'sends' : 'send'} ${list(tools.map(tool => tool.company))} information about your visit. ` +
+            `${one ? 'It sets' : 'They set'} cookies and ${one ? 'sends' : 'send'} ${list(tools.map(tool => tool.company))} the pages you visit, your IP address and details about your device and browser. ` +
             `${one ? 'It loads' : 'They load'} only after you accept. Your choice is saved in this browser and logged under a random ID, and you can change it at any time under Cookie settings.`,
     };
 }

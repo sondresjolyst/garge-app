@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import './globals.css';
 import FloatingNav from './FloatingNav';
 import Content from './content';
@@ -15,7 +15,8 @@ import { JetBrains_Mono } from 'next/font/google';
 import { publicGetOptional } from '@/lib/publicApi';
 import type { Branding } from '@/services/brandingService';
 import { REVALIDATE_TARGETS } from '@/lib/cacheTags';
-import { ConsentBanner, GoogleAnalytics, MetaPixel, TikTokPixel } from '@sjolystinnovation/app-kit/consent';
+import { ConsentBanner } from '@sjolystinnovation/app-kit/consent';
+import MarketingTools from '@/components/MarketingTools';
 import { getMarketingConfig } from '@/lib/marketing';
 import { CONSENT_LOG_ENDPOINT, consentBannerStrings, consentOptions } from '@/lib/consent';
 
@@ -23,9 +24,10 @@ const jetMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains
 
 /**
  * The banner sits in the notices above the floating nav instead of over it, so the nav, the cart button and the
- * install prompt stay clear of it and it hides with the app behind a full screen form.
+ * install prompt stay clear of it and it hides with the app behind a full screen form. On a short screen or with
+ * large text it scrolls inside itself, so it never reaches under the header.
  */
-const CONSENT_BANNER_PLACEMENT = 'static! p-0! w-full';
+const CONSENT_BANNER_FRAME = 'pointer-events-auto w-full max-w-2xl max-h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain rounded-dialog empty:hidden';
 
 /** Toasts sit above the floating nav and any notice above it. */
 const TOAST_BOTTOM = 'calc(6rem + var(--bottom-notices-height, 0px))';
@@ -73,26 +75,22 @@ export default async function Layout({
                     </div>
                     <BottomNotices>
                         {marketing && (
-                            <ConsentBanner
-                                {...consent}
-                                enabled
-                                cookiesHref="/cookies"
-                                logEndpoint={CONSENT_LOG_ENDPOINT}
-                                strings={consentBannerStrings(marketingConfig)}
-                                className={CONSENT_BANNER_PLACEMENT}
-                            />
+                            <div className={CONSENT_BANNER_FRAME}>
+                                <ConsentBanner
+                                    {...consent}
+                                    enabled
+                                    placement="inline"
+                                    cookiesHref="/cookies"
+                                    logEndpoint={CONSENT_LOG_ENDPOINT}
+                                    strings={consentBannerStrings(marketingConfig)}
+                                />
+                            </div>
                         )}
                         <InstallPrompt consent={marketing ? consent : undefined} />
                     </BottomNotices>
-                    {marketing && (
-                        <>
-                            {/* autoConfig leaves Meta's automatic events on, such as button clicks. */}
-                            {metaPixelId && <MetaPixel {...consent} pixelId={metaPixelId} autoConfig />}
-                            {tikTokPixelId && <TikTokPixel {...consent} pixelId={tikTokPixelId} />}
-                            {/* It sends its own page views, also on client navigations, so the app sends none. */}
-                            {googleAnalyticsId && <GoogleAnalytics {...consent} measurementId={googleAnalyticsId} />}
-                        </>
-                    )}
+                    <Suspense fallback={null}>
+                        <MarketingTools config={marketingConfig} consent={consent} />
+                    </Suspense>
                     <ZoomLock />
                     <Toaster position="bottom-center" theme="dark" richColors offset={{ bottom: TOAST_BOTTOM }} mobileOffset={{ bottom: TOAST_BOTTOM }} />
                 </SessionProviderWrapper>
