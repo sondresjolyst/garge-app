@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.1](https://github.com/sondresjolyst/garge-app/compare/v1.35.0...v1.35.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update app-kit to 1.17.1 ([#780](https://github.com/sondresjolyst/garge-app/issues/780)) ([6cbe66f](https://github.com/sondresjolyst/garge-app/commit/6cbe66f40031f2e54a08e9b51e7d7613fbbc6057))
+* **nav:** keep the floating nav within the screen at large text sizes ([#777](https://github.com/sondresjolyst/garge-app/issues/777)) ([bebc716](https://github.com/sondresjolyst/garge-app/commit/bebc716231c506a3626b3f39646f7d7f9edd1942)), closes [#773](https://github.com/sondresjolyst/garge-app/issues/773)
+
 ## [1.35.0](https://github.com/sondresjolyst/garge-app/compare/v1.34.2...v1.35.0) (2026-12-31)
 
 
