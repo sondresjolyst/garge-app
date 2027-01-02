@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { useDeviceStream } from '@/hooks/useDeviceStream';
 import { closeSessionPrompt, getSessionPromptOpen, SESSION_ERRORS } from '@sjolystinnovation/app-kit/session';
@@ -382,6 +382,147 @@ describe('useDeviceStream', () => {
             window.dispatchEvent(new Event('online'));
 
             await new Promise((r) => setTimeout(r, 20));
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('retrying on its own', () => {
+        const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
+        const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+        const setVisibility = (state: DocumentVisibilityState) => {
+            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+        };
+        /** Starts like SignalR does, by asking the token factory for a ticket first. */
+        const startWithTicket = async () => {
+            const options = builderInstance.withUrl.mock.calls.at(-1)![1] as { accessTokenFactory: () => Promise<string> };
+            await options.accessTokenFactory();
+        };
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.spyOn(Math, 'random').mockReturnValue(0.5);
+            setVisibility('visible');
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+            vi.restoreAllMocks();
+            setVisibility('visible');
+            mockConnection.start.mockReset();
+            mockConnection.start.mockResolvedValue(undefined);
+        });
+
+        it('starts again after a failed start, with a fresh ticket', async () => {
+            mockConnection.start
+                .mockImplementationOnce(async () => { await startWithTicket(); throw new HttpError('Bad Gateway', 502); })
+                .mockImplementationOnce(startWithTicket);
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+
+            await wait(999);
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+            await wait(1);
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+            expect(getTicket).toHaveBeenCalledTimes(2);
+            expect(await getTicket.mock.results[1].value).toBe('ticket-2');
+        });
+
+        it('waits longer after each failure, up to every 30 seconds', async () => {
+            mockConnection.start.mockRejectedValue(new HttpError('Bad Gateway', 502));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            for (const [delay, starts] of [[1_000, 2], [2_000, 3], [5_000, 4], [10_000, 5], [30_000, 6], [30_000, 7]]) {
+                await wait(delay - 1);
+                expect(mockConnection.start).toHaveBeenCalledTimes(starts - 1);
+                await wait(1);
+                expect(mockConnection.start).toHaveBeenCalledTimes(starts);
+            }
+        });
+
+        it('starts the waits over after a connect succeeds', async () => {
+            mockConnection.start
+                .mockRejectedValueOnce(new HttpError('Bad Gateway', 502))
+                .mockRejectedValueOnce(new HttpError('Bad Gateway', 502));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+            await wait(1_000);
+            await wait(2_000);
+            expect(mockConnection.start).toHaveBeenCalledTimes(3);
+
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Bad Gateway', 502));
+            closeHandler!(new Error('Connection lost'));
+            await wait(1_000);
+            expect(mockConnection.start).toHaveBeenCalledTimes(4);
+        });
+
+        it('starts again after automatic reconnect gave up', async () => {
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            closeHandler!(new Error('Connection lost'));
+            await wait(1_000);
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('does not retry while the page is hidden, and starts once it is shown', async () => {
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Bad Gateway', 502));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+            setVisibility('hidden');
+            document.dispatchEvent(new Event('visibilitychange'));
+
+            await wait(120_000);
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+
+            setVisibility('visible');
+            document.dispatchEvent(new Event('visibilitychange'));
+            await flush();
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('does not retry while the browser is offline', async () => {
+            vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Bad Gateway', 502));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            await wait(120_000);
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+        });
+
+        it('never runs two connects at once', async () => {
+            let finish: () => void = () => { };
+            mockConnection.start
+                .mockRejectedValueOnce(new HttpError('Bad Gateway', 502))
+                .mockImplementationOnce(() => new Promise<void>((resolve) => { finish = resolve; }));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            window.dispatchEvent(new Event('online'));
+            await flush();
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+
+            document.dispatchEvent(new Event('visibilitychange'));
+            window.dispatchEvent(new Event('online'));
+            await wait(120_000);
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+
+            await act(async () => finish());
+        });
+
+        it('stops the retry timer on unmount', async () => {
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Bad Gateway', 502));
+            const { unmount } = render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            unmount();
+            expect(vi.getTimerCount()).toBe(0);
+            await wait(120_000);
+
             expect(mockConnection.start).toHaveBeenCalledTimes(1);
         });
     });

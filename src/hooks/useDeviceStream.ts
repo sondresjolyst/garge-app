@@ -38,6 +38,8 @@ async function checkSession(): Promise<boolean> {
     return false;
 }
 
+const RETRY_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+
 interface Handlers {
     onSwitch?: (e: SwitchEvent) => void;
     onSensor?: (e: SensorEvent) => void;
@@ -79,17 +81,22 @@ export function useDeviceStream(handlers: Handlers): void {
         let cancelled = false;
         let connection: HubConnection | null = null;
 
-        // SignalR stops reconnecting after a few tries, such as while a phone sleeps. The hook then
-        // starts the connection again on the first sign the device is back.
+        // SignalR stops reconnecting after a few tries, such as while a phone sleeps, and a first start
+        // can fail while an API deploy is under way. The hook then starts the connection again after a
+        // short wait, or on the first sign the device is back.
         let waiting = false;
+        let retryTimer: ReturnType<typeof setTimeout> | null = null;
+        let retries = 0;
         const stopWaiting = () => {
             waiting = false;
             retryRef.current = null;
+            if (retryTimer !== null) clearTimeout(retryTimer);
+            retryTimer = null;
             window.removeEventListener('online', tryAgain);
             document.removeEventListener('visibilitychange', tryAgain);
         };
         function tryAgain() {
-            if (cancelled || document.visibilityState !== 'visible') return;
+            if (cancelled || document.visibilityState !== 'visible' || !navigator.onLine) return;
             stopWaiting();
             void connect();
         }
@@ -99,6 +106,13 @@ export function useDeviceStream(handlers: Handlers): void {
             retryRef.current = tryAgain;
             window.addEventListener('online', tryAgain);
             document.addEventListener('visibilitychange', tryAgain);
+            const delay = RETRY_DELAYS_MS[Math.min(retries, RETRY_DELAYS_MS.length - 1)];
+            retries++;
+            // Jitter keeps the open tabs from all reconnecting in the same second after a deploy.
+            retryTimer = setTimeout(() => {
+                retryTimer = null;
+                tryAgain();
+            }, delay * (0.8 + Math.random() * 0.4));
         };
 
         // Set once a connection failed or was lost, so the next connect reports the gap.
@@ -112,6 +126,7 @@ export function useDeviceStream(handlers: Handlers): void {
                     await connection.stop();
                     return;
                 }
+                retries = 0;
                 if (missedEvents) {
                     missedEvents = false;
                     handlersRef.current.onReconnected?.();
