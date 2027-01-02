@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.2](https://github.com/sondresjolyst/garge-app/compare/v1.35.1...v1.35.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **devices:** retry a failed DeviceHub connection with a short backoff ([#783](https://github.com/sondresjolyst/garge-app/issues/783)) ([b6b3cbe](https://github.com/sondresjolyst/garge-app/commit/b6b3cbe3974905817a2dba401fc3d78718978adb))
+
 ## [1.35.1](https://github.com/sondresjolyst/garge-app/compare/v1.35.0...v1.35.1) (2027-01-01)
 
 
