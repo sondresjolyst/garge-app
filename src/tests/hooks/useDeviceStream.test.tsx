@@ -56,6 +56,12 @@ function apiFailure(status: number): AxiosError {
 
 vi.mock('next-auth/react', async () => (await import('@sjolystinnovation/app-kit/testing')).nextAuthMock());
 
+const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+function setVisibility(state: DocumentVisibilityState) {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+}
+
 interface ProbeProps {
     onSwitch?: (e: unknown) => void;
     onSensor?: (e: unknown) => void;
@@ -272,66 +278,84 @@ describe('useDeviceStream', () => {
     });
 
     describe('after the connection is lost for good', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            setVisibility('visible');
+        });
         afterEach(() => {
+            vi.useRealTimers();
+            vi.restoreAllMocks();
+            setVisibility('visible');
             mockConnection.start.mockReset();
             mockConnection.start.mockResolvedValue(undefined);
         });
 
-        it('connects again when the browser comes back online after a failed start', async () => {
+        it('connects again at once when the browser comes back online after a failed start', async () => {
             mockConnection.start.mockRejectedValueOnce(new HttpError('Server error', 500));
             render(<Probe onSwitch={() => { }} />);
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
-            await new Promise((r) => setTimeout(r, 0));
+            await flush();
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
 
             window.dispatchEvent(new Event('online'));
+            await flush();
 
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
         });
 
-        it('connects again when the page becomes visible after automatic reconnect gave up', async () => {
+        it('connects again at once when the page becomes visible after automatic reconnect gave up', async () => {
             render(<Probe onSwitch={() => { }} />);
-            await waitFor(() => expect(closeHandler).toBeDefined());
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await flush();
 
             closeHandler!(new Error('Connection lost'));
             document.dispatchEvent(new Event('visibilitychange'));
+            await flush();
 
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('connects again when the page becomes visible while the browser wrongly reports offline', async () => {
+            vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            closeHandler!(new Error('Connection lost'));
+            document.dispatchEvent(new Event('visibilitychange'));
+            await flush();
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
         });
 
         it('waits for one signal only, so two events do not start twice', async () => {
             render(<Probe onSwitch={() => { }} />);
-            await waitFor(() => expect(closeHandler).toBeDefined());
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await flush();
 
             closeHandler!(new Error('Connection lost'));
             window.dispatchEvent(new Event('online'));
             document.dispatchEvent(new Event('visibilitychange'));
+            await wait(120_000);
 
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
-            await new Promise((r) => setTimeout(r, 20));
             expect(mockConnection.start).toHaveBeenCalledTimes(2);
         });
 
-        it('connects again once the user signs back in on a visible page', async () => {
+        it('connects again at once when the user signs back in on a visible page', async () => {
             setSession(makeSession({ error: SESSION_ERRORS.refreshRejected }));
             mockConnection.start.mockRejectedValueOnce(new HttpError('Unauthorized', 401));
             const view = render(<Probe onSwitch={() => { }} />);
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
-            await new Promise((r) => setTimeout(r, 0));
+            await flush();
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
 
             // Signed in again in the prompt. No visibility or network event comes with that.
             setSession(makeSession());
             view.rerender(<Probe onSwitch={() => { }} />);
+            await flush();
 
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(2));
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
         });
 
         it('reports a reconnect by SignalR, so missed events can be fetched', async () => {
             const onReconnected = vi.fn();
             render(<Probe onReconnected={onReconnected} />);
-            await waitFor(() => expect(reconnectedHandler).toBeDefined());
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await flush();
             expect(onReconnected).not.toHaveBeenCalled();
 
             reconnectedHandler!('id-2');
@@ -342,20 +366,19 @@ describe('useDeviceStream', () => {
         it('reports a reconnect after the hook started the connection again', async () => {
             const onReconnected = vi.fn();
             render(<Probe onReconnected={onReconnected} />);
-            await waitFor(() => expect(closeHandler).toBeDefined());
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await flush();
 
             closeHandler!(new Error('Connection lost'));
             window.dispatchEvent(new Event('online'));
+            await flush();
 
-            await waitFor(() => expect(onReconnected).toHaveBeenCalledTimes(1));
+            expect(onReconnected).toHaveBeenCalledTimes(1);
         });
 
         it('does not report the first connect', async () => {
             const onReconnected = vi.fn();
             render(<Probe onReconnected={onReconnected} />);
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
-            await new Promise((r) => setTimeout(r, 0));
+            await flush();
 
             expect(onReconnected).not.toHaveBeenCalled();
         });
@@ -364,34 +387,28 @@ describe('useDeviceStream', () => {
             const onReconnected = vi.fn();
             mockConnection.start.mockRejectedValueOnce(new HttpError('Server error', 500));
             render(<Probe onReconnected={onReconnected} />);
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
-            await new Promise((r) => setTimeout(r, 0));
+            await flush();
 
             window.dispatchEvent(new Event('online'));
+            await flush();
 
-            await waitFor(() => expect(onReconnected).toHaveBeenCalledTimes(1));
+            expect(onReconnected).toHaveBeenCalledTimes(1);
         });
 
         it('stays closed after unmount', async () => {
             const { unmount } = render(<Probe onSwitch={() => { }} />);
-            await waitFor(() => expect(closeHandler).toBeDefined());
-            await waitFor(() => expect(mockConnection.start).toHaveBeenCalledTimes(1));
+            await flush();
             unmount();
 
             closeHandler!();
             window.dispatchEvent(new Event('online'));
+            await wait(120_000);
 
-            await new Promise((r) => setTimeout(r, 20));
             expect(mockConnection.start).toHaveBeenCalledTimes(1);
         });
     });
 
     describe('retrying on its own', () => {
-        const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
-        const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-        const setVisibility = (state: DocumentVisibilityState) => {
-            Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
-        };
         /** Starts like SignalR does, by asking the token factory for a ticket first. */
         const startWithTicket = async () => {
             const options = builderInstance.withUrl.mock.calls.at(-1)![1] as { accessTokenFactory: () => Promise<string> };
@@ -512,6 +529,77 @@ describe('useDeviceStream', () => {
             expect(mockConnection.start).toHaveBeenCalledTimes(2);
 
             await act(async () => finish());
+        });
+
+        it.each([
+            ['the session is not usable', () => {
+                auth.getSession.mockResolvedValue({ accessToken: 'stale', error: SESSION_ERRORS.refreshRejected } as never);
+                mockConnection.start.mockImplementation(startWithTicket);
+            }],
+            ['the ticket request answers 401', () => {
+                getTicket.mockReset();
+                getTicket.mockRejectedValue(apiFailure(401));
+                mockConnection.start.mockImplementation(startWithTicket);
+            }],
+            ['the hub answers 401 and the session has ended', () => {
+                auth.getSession.mockResolvedValue({ accessToken: 'stale', error: SESSION_ERRORS.refreshRejected } as never);
+                mockConnection.start.mockRejectedValue(new HttpError('Unauthorized', 401));
+            }],
+        ])('does not retry on a timer when %s', async (_, arrange) => {
+            arrange();
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            await wait(120_000);
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not retry on a timer when automatic reconnect gave up because the session ended', async () => {
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+            auth.getSession.mockResolvedValue({ accessToken: 'stale', error: SESSION_ERRORS.refreshRejected } as never);
+
+            await startWithTicket().catch(() => { });
+            closeHandler!(new Error('Connection lost'));
+            await wait(120_000);
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+        });
+
+        it('still connects on an event after an auth failure', async () => {
+            getTicket.mockReset();
+            getTicket.mockRejectedValueOnce(apiFailure(401)).mockResolvedValue('ticket-2');
+            mockConnection.start.mockImplementation(startWithTicket);
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            window.dispatchEvent(new Event('online'));
+            await flush();
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps retrying on a timer after a 401 while the session is still healthy', async () => {
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Unauthorized', 401));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            await wait(1_000);
+
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([[0, 800], [1, 1_200]])('keeps the jittered wait within range when the random draw is %s', async (draw, delay) => {
+            vi.spyOn(Math, 'random').mockReturnValue(draw);
+            mockConnection.start.mockRejectedValueOnce(new HttpError('Bad Gateway', 502));
+            render(<Probe onSwitch={() => { }} />);
+            await flush();
+
+            await wait(delay - 1);
+            expect(mockConnection.start).toHaveBeenCalledTimes(1);
+            await wait(1);
+            expect(mockConnection.start).toHaveBeenCalledTimes(2);
         });
 
         it('stops the retry timer on unmount', async () => {

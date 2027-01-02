@@ -55,7 +55,7 @@ interface Handlers {
  * The dependency array is intentionally `[]`: the connection lifecycle is
  * tied to the component lifetime, not to handler identity. The latest handlers
  * are captured into a ref on every render so consumers need not memoize
- * callbacks; the ref is read inside the connection-event closures.
+ * callbacks. The ref is read inside the connection-event closures.
  */
 export function useDeviceStream(handlers: Handlers): void {
     const handlersRef = useRef<Handlers>(handlers);
@@ -87,6 +87,9 @@ export function useDeviceStream(handlers: Handlers): void {
         let waiting = false;
         let retryTimer: ReturnType<typeof setTimeout> | null = null;
         let retries = 0;
+        // Set when the last try failed because the session is not usable. Retrying then only repeats
+        // the refusal, so the connection waits for a sign-in or for the device to come back.
+        let authFailed = false;
         const stopWaiting = () => {
             waiting = false;
             retryRef.current = null;
@@ -96,22 +99,23 @@ export function useDeviceStream(handlers: Handlers): void {
             document.removeEventListener('visibilitychange', tryAgain);
         };
         function tryAgain() {
-            if (cancelled || document.visibilityState !== 'visible' || !navigator.onLine) return;
+            if (cancelled || document.visibilityState !== 'visible') return;
             stopWaiting();
             void connect();
         }
-        const startWhenBack = () => {
+        const startWhenBack = (retryLater: boolean) => {
             if (cancelled || waiting) return;
             waiting = true;
             retryRef.current = tryAgain;
             window.addEventListener('online', tryAgain);
             document.addEventListener('visibilitychange', tryAgain);
+            if (!retryLater) return;
             const delay = RETRY_DELAYS_MS[Math.min(retries, RETRY_DELAYS_MS.length - 1)];
             retries++;
             // Jitter keeps the open tabs from all reconnecting in the same second after a deploy.
             retryTimer = setTimeout(() => {
                 retryTimer = null;
-                tryAgain();
+                if (navigator.onLine) tryAgain();
             }, delay * (0.8 + Math.random() * 0.4));
         };
 
@@ -120,6 +124,7 @@ export function useDeviceStream(handlers: Handlers): void {
 
         async function connect() {
             if (!connection) return;
+            authFailed = false;
             try {
                 await connection.start();
                 if (cancelled) {
@@ -132,18 +137,18 @@ export function useDeviceStream(handlers: Handlers): void {
                     handlersRef.current.onReconnected?.();
                 }
             } catch (err) {
-                // React StrictMode mounts twice in development; the first
+                // React StrictMode mounts twice in development. The first
                 // cleanup aborts the in-flight start(). That abort is expected,
                 // so it is suppressed rather than logged.
                 if (cancelled) return;
-                if (err instanceof HttpError && err.statusCode === 401) {
-                    await checkSession();
+                if (err instanceof HttpError && err.statusCode === 401 && !await checkSession()) {
+                    authFailed = true;
                 }
                 if (process.env.NODE_ENV === 'development') {
                     console.error('useDeviceStream connect failed:', err);
                 }
                 missedEvents = true;
-                startWhenBack();
+                startWhenBack(!authFailed);
             }
         }
 
@@ -161,13 +166,18 @@ export function useDeviceStream(handlers: Handlers): void {
                     // start and reconnect asks for a fresh one, so a session that ended meanwhile brings
                     // up the prompt instead of failing quietly.
                     accessTokenFactory: async () => {
+                        authFailed = false;
                         if (!await checkSession()) {
+                            authFailed = true;
                             throw new Error('The session is not usable.');
                         }
                         try {
                             return await DeviceHubService.getTicket();
                         } catch (err) {
-                            if (isAxiosError(err) && err.response?.status === 401) openSessionPrompt();
+                            if (isAxiosError(err) && err.response?.status === 401) {
+                                authFailed = true;
+                                openSessionPrompt();
+                            }
                             throw err;
                         }
                     },
@@ -193,7 +203,7 @@ export function useDeviceStream(handlers: Handlers): void {
 
             connection.onclose(() => {
                 missedEvents = true;
-                startWhenBack();
+                startWhenBack(!authFailed);
             });
             connection.onreconnected(() => {
                 handlersRef.current.onReconnected?.();
@@ -206,7 +216,7 @@ export function useDeviceStream(handlers: Handlers): void {
             cancelled = true;
             stopWaiting();
             // Suppress AbortError from stopping a connection that is still
-            // negotiating; see the StrictMode double-mount note above.
+            // negotiating. See the StrictMode double-mount note above.
             connection?.stop().catch(() => { });
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
